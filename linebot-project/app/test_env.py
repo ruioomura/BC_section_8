@@ -48,20 +48,35 @@ load_dotenv()
 #     print(r)
 
 # TEST:６
-from app.services.google_search_service import search_google
+# from app.services.google_search_service import search_google
+# from app.services.response_formatter import format_search_results
+# from app.services.search_filter import filter_search_results
+
+# # ステップ①：Googleで検索
+# raw_results = search_google("侍エンジニア ブートキャンプ")
+
+# # ステップ②：必要な情報だけに整形
+# formatted = format_search_results(raw_results)
+
+# # ステップ③：フィルタリング（タイトルやリンクが欠けていたら除外）
+# filtered = filter_search_results(formatted)
+
+# # 結果を表示
+# print("✅ フィルタリング後の検索結果:")
+# for r in filtered:
+#     print(r)
+
+# TEST:７
 from app.services.response_formatter import format_search_results
 from app.services.search_filter import filter_search_results
+from tests.mock_search_data import mock_raw_results
 
-# ステップ①：Googleで検索
-raw_results = search_google("侍エンジニア ブートキャンプ")
+# TEST: 整形処理
+formatted = format_search_results(mock_raw_results)
 
-# ステップ②：必要な情報だけに整形
-formatted = format_search_results(raw_results)
-
-# ステップ③：フィルタリング（タイトルやリンクが欠けていたら除外）
+# TEST: フィルタリング処理
 filtered = filter_search_results(formatted)
 
-# 結果を表示
 print("✅ フィルタリング後の検索結果:")
 for r in filtered:
     print(r)
