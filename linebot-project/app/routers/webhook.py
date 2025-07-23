@@ -1,0 +1,57 @@
+from fastapi import APIRouter, Request, HTTPException
+from linebot import LineBotApi, WebhookHandler
+from linebot.exceptions import InvalidSignatureError
+from linebot.models import MessageEvent, TextMessage, TextSendMessage
+import logging
+
+from app.config import settings
+from app.services.openai_service import openai_service  # 追加
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
+
+line_bot_api = LineBotApi(settings.LINE_CHANNEL_ACCESS_TOKEN)
+handler = WebhookHandler(settings.LINE_CHANNEL_SECRET)
+
+@router.post("/webhook")
+async def webhook(request: Request):
+    """LINE Webhook エンドポイント"""
+    body = await request.body()
+    signature = request.headers.get("X-Line-Signature", "")
+
+    try:
+        handler.handle(body.decode("utf-8"), signature)
+    except InvalidSignatureError:
+        logger.error("Invalid signature")
+        raise HTTPException(status_code=400, detail="Invalid signature")
+
+    return {"status": "ok"}
+
+@handler.add(MessageEvent, message=TextMessage)
+def handle_text_message(event: MessageEvent):
+    """テキストメッセージの処理"""
+    user_message = event.message.text
+    user_id = event.source.user_id
+
+    logger.info(f"Received message from {user_id}: {user_message}")
+
+    # OpenAI で侍の応答を生成（更新部分）
+    try:
+        # 挨拶の判定
+        context = None
+        if any(word in user_message for word in ["おはよう", "こんにちは", "こんばんは"]):
+            context = "greeting"
+        elif any(word in user_message for word in ["助けて", "教えて", "困った"]):
+            context = "advice"
+
+        ai_response = openai_service.get_samurai_response(user_message, context)
+
+    except Exception as e:
+        logger.error(f"Error generating response: {str(e)}")
+        ai_response = "申し訳ござらぬ。少々不具合が生じたようでござる。"
+
+    # LINEに返信
+    line_bot_api.reply_message(
+        event.reply_token,
+        TextSendMessage(text=ai_response)
+    )
