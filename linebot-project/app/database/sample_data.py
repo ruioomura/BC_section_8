@@ -20,6 +20,17 @@ def insert_sample_data():
     session = next(session_gen)
 
     try:
+        # 既存データの確認と削除（開発環境のみ）
+        if os.getenv('ENVIRONMENT') == 'development':
+            existing_users = session.query(User).filter(
+                User.line_user_id.in_(['U_dev_user_001', 'U_dev_user_002'])
+            ).all()
+            
+            if existing_users:
+                print(f"🗑️ 既存のサンプルユーザー {len(existing_users)}件を削除します")
+                for user in existing_users:
+                    session.delete(user)
+                session.commit()
         # チーム開発用サンプルユーザー
         team_users = [
             {
@@ -41,14 +52,21 @@ def insert_sample_data():
         # ユーザー作成
         created_users = []
         for user_data in team_users:
-            user = User(**user_data)
-            session.add(user)
-            created_users.append(user)
+            # 重複チェック
+            existing = session.query(User).filter(User.line_user_id == user_data['line_user_id']).first()
+            if not existing:
+                user = User(**user_data)
+                session.add(user)
+                created_users.append(user)
+            else:
+                print(f"❌ ユーザー {user_data['line_user_id']} は既に存在します")
 
         session.flush()  # IDを取得するためflush
         print(f"✅ {len(created_users)}人のユーザーを作成しました")
 
         # LINE送信履歴サンプル
+        if created_users:
+            session.query(LineLog).filter(LineLog.user_id.in_([u.id for u in created_users])).delete()
         line_logs_data = [
             {
                 "user_id": created_users[0].id,
@@ -68,6 +86,8 @@ def insert_sample_data():
             session.add(line_log)
 
         # 検索履歴サンプル
+        if created_users:
+            session.query(SearchLog).filter(SearchLog.user_id.in_([u.id for u in created_users])).delete()
         search_logs_data = [
             {
                 "user_id": created_users[0].id,

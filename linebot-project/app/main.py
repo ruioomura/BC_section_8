@@ -13,13 +13,32 @@ from database.database import WeatherBotService
 from api.routes import router
 
 # CHANGED: 挿入
+import sys
+# CHANGED: 挿入
 import os
 
 from dotenv import load_dotenv
 from routers import health, webhook  # ルーターをインポート
 
+# パス設定
+sys.path.append('/app')
+
+try:
+    from database.models import database_manager, get_database
+    from database.database import WeatherBotService
+    from api.routes import router
+except ImportError as e:
+    print(f"❌ インポートエラー: {e}")
+    # インポートエラーでも起動を続行
+    router = None
+
+# NOTE: (るい)学習用→まとめたら削除
 # データベース初期化
-database_manager.create_tables()
+try:
+    database_manager.create_tables()
+    print("✅ データベース初期化成功")
+except Exception as e:
+    print(f"⚠️ データベース初期化エラー: {e}")
 
 load_dotenv()
 
@@ -27,11 +46,16 @@ app = FastAPI(
     title="LINE Bot with OpenAI",
     version="1.0.0",
     description="侍として会話する LINE Bot",
-    #REVIEW: version="1.0.0"を挿入するか
+    # REVIEW: version="1.0.0" を挿入するか   
 )
 
-# ルーターを登録
-app.include_router(router, prefix="/api/v1")
+# NOTE: (るい)学習用→まとめたら削除
+# ルーター追加（エラーハンドリング付き）
+if router:
+    app.include_router(router, prefix="/api/v1")
+    print("✅ ルーター追加成功")
+else:
+    print("⚠️ ルーター追加失敗")
 app.include_router(health.router, tags=["health"])
 app.include_router(webhook.router, tags=["webhook"])
 

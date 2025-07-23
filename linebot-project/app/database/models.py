@@ -1,5 +1,6 @@
 # TODO: チームに共有後コメントアウト削除
 import os
+import sys
 from sqlalchemy.orm import declarative_base
 from sqlalchemy import (
     create_engine,
@@ -57,12 +58,8 @@ class User(Base):
             if self.last_accessed_at
             else None,
         }
-
-# Base.metadata.create_all() でテーブル作成
-
-
 class LineLog(Base):
-    __tablename__ = "line_logs"
+    __tablename__ = 'line_logs'
 
     log_id = Column(Integer, primary_key=True, autoincrement=True)
     user_id = Column(
@@ -104,24 +101,30 @@ class SearchLog(Base):
 # データベースエンジンとセッション管理
 class DatabaseManager:
     def __init__(self):
-        # データベースURL取得
-        self.database_url = os.getenv("DATABASE_URL", "sqlite:///data/weather_bot.db")
-
+        self.database_url = os.getenv('DATABASE_URL', 'sqlite:///data/weather_bot.db')
+        
         # データディレクトリの作成
-        if self.database_url.startswith("sqlite:///"):
-            db_path = self.database_url.replace("sqlite:///", "")
+        if self.database_url.startswith('sqlite:///'):
+            db_path = self.database_url.replace('sqlite:///', '')
             db_dir = os.path.dirname(db_path)
             if db_dir and not os.path.exists(db_dir):
                 os.makedirs(db_dir, exist_ok=True)
+                print(f"✅ データディレクトリ作成: {db_dir}")
 
         # エンジン作成
         # TODO: （るい）学習用→まとめたら削除
         # NOTE: データベースとの接続を管理するSQLAlchemyのコアコンポーネント
-        self.engine = create_engine(
-            self.database_url,
-            echo=os.getenv("SQL_ECHO", "False").lower() == "true",
-            pool_pre_ping=True,
-        )
+        try:
+            self.engine = create_engine(
+                self.database_url,
+                echo=os.getenv('SQL_ECHO', 'False').lower() == 'true',
+                pool_pre_ping=True
+            )
+            print(f"✅ データベースエンジン作成成功: {self.database_url}")
+        except Exception as e:
+            print(f"❌ データベースエンジン作成エラー: {e}")
+            raise
+
 
         # セッションファクトリー
         self.SessionLocal = sessionmaker(
@@ -159,12 +162,21 @@ class DatabaseManager:
 
 
 # グローバルインスタンス
-database_manager = DatabaseManager()
+try:
+    database_manager = DatabaseManager()
+    print("✅ DatabaseManager初期化成功")
+except Exception as e:
+    print(f"❌ DatabaseManager初期化失敗: {e}")
+    database_manager = None
 
 
 # FastAPI用の依存性注入関数
 def get_database():
-    return database_manager.get_db()
+    """データベースセッション取得"""
+    if database_manager:
+        return database_manager.get_db()
+    else:
+        raise Exception("DatabaseManager is not initialized")
 
 
 if __name__ == "__main__":
