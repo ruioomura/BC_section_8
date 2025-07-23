@@ -1,11 +1,14 @@
 """
 OpenAI APIとの通信を管理するサービス
 """
-from typing import List, Dict, Optional
+import os
 import logging
+from typing import Optional, List, Dict
+import json
+from datetime import datetime
 from openai import OpenAI
-from app.config import settings
-from app.prompts import SAMURAI_SYSTEM_PROMPT, CONTEXT_PROMPTS
+from config import settings
+from prompts import SAMURAI_PROMPT
 
 logger = logging.getLogger(__name__)
 
@@ -13,62 +16,108 @@ class OpenAIService:
     """OpenAI APIとやり取りするサービスクラス"""
 
     def __init__(self):
-        """初期化"""
-        if not settings.OPENAI_API_KEY:
-            logger.error("OpenAI API key is not set")
-            raise ValueError("OpenAI API key is required")
-
-        self.client = OpenAI(api_key=settings.OPENAI_API_KEY)
-        self.model = settings.OPENAI_MODEL
-
-    def get_samurai_response(
-        self,
-        message: str,
-        context: Optional[str] = None
+        self.api_key = settings.OPENAI_API_KEY
+        self.client = None
+        self._initialize_client()
+        
+    def _initialize_client(self):
+        """OpenAIクライアントの初期化"""
+        if self.api_key:
+            try:
+                self.client = OpenAI(api_key=self.api_key)
+                logger.info("OpenAI client initialized successfully")
+            except Exception as e:
+                logger.error(f"Failed to initialize OpenAI client: {e}")
+                self.client = None
+        else:
+            logger.warning("OpenAI API key not found")
+            
+    def is_configured(self) -> bool:
+        """OpenAIサービスが正しく設定されているか確認"""
+        return self.client is not None
+    
+    async def get_samurai_response(
+        self, 
+        user_message: str, 
+        user_id: str,
+        conversation_history: Optional[List[Dict]] = None
     ) -> str:
-        """
-        侍として応答を生成
-
-        Args:
-            message: ユーザーからのメッセージ
-            context: 追加のコンテキスト（greeting, advice, error など）
-
-        Returns:
-            侍の応答テキスト
-        """
-        try:
-            # メッセージ配列を構築
-            messages = [
-                {"role": "system", "content": SAMURAI_SYSTEM_PROMPT}
-            ]
-
-            # コンテキストがあれば追加
-            if context and context in CONTEXT_PROMPTS:
-                messages.append({
-                    "role": "system",
-                    "content": CONTEXT_PROMPTS[context]
-                })
-
-            # ユーザーメッセージを追加
-            messages.append({"role": "user", "content": message})
-
-            # OpenAI APIを呼び出し
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=messages,
-                max_tokens=settings.OPENAI_MAX_TOKENS,
-                temperature=settings.OPENAI_TEMPERATURE
-            )
-
-            return response.choices[0].message.content
-
-        except Exception as e:
-            logger.error(f"OpenAI API error: {str(e)}")
+        """侍風の応答を生成"""
+        if not self.is_configured():
+            logger.error("OpenAI service is not configured")
             return self._get_error_message()
-
+            
+        try:
+            # 会話履歴の準備
+            messages = [
+                {"role": "system", "content": SAMURAI_PROMPT}
+            ]
+            
+            # 過去の会話履歴があれば追加（最新の5つまで）
+            if conversation_history:
+                recent_history = conversation_history[-5:]
+                messages.extend(recent_history)
+            
+            # 現在のメッセージを追加
+            messages.append({"role": "user", "content": user_message})
+            
+            # OpenAI APIを呼び出し - モデルを変更
+            response = self.client.chat.completions.create(
+                model="gpt-4o-mini",  # gpt-3.5-turboから変更
+                messages=messages,
+                temperature=0.8,
+                max_tokens=500,
+                top_p=0.9,
+                frequency_penalty=0.3,
+                presence_penalty=0.3
+            )
+            
+            samurai_response = response.choices[0].message.content
+            
+            # ログに記録
+            logger.info(f"Generated response for user {user_id}")
+            
+            return samurai_response
+            
+        except Exception as e:
+            logger.error(f"OpenAI API error: {e}")
+            return self._get_error_message()
+    
     def _get_error_message(self) -> str:
         """エラー時の侍メッセージ"""
         return "申し訳ござらぬ。少々調子が悪いようでござる。しばしお待ちくだされ。"
+    
+    async def check_api_status(self) -> dict:
+        """API接続状態を確認"""
+        if not self.is_configured():
+            return {
+                "status": "error",
+                "message": "OpenAI API key not configured"
+            }
+            
+        try:
+            # シンプルなテストリクエスト - モデルを変更
+            response = self.client.chat.completions.create(
+                model="gpt-4o-mini",  # gpt-3.5-turboから変更
+                messages=[
+                    {"role": "system", "content": "You are a test bot."},
+                    {"role": "user", "content": "Hello"}
+                ],
+                max_tokens=10
+            )
+            
+            return {
+                "status": "ok",
+                "message": "OpenAI API is working correctly",
+                "model": "gpt-4o-mini"
+            }
+            
+        except Exception as e:
+            logger.error(f"OpenAI API check failed: {e}")
+            return {
+                "status": "error",
+                "message": str(e)
+            }
 
-# シングルトンインスタンス
+# シングルトンインスタンスを作成
 openai_service = OpenAIService()

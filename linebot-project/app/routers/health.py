@@ -1,6 +1,5 @@
 from fastapi import APIRouter
-from app.services.openai_service import openai_service
-
+from services.openai_service import openai_service
 router = APIRouter()
 
 @router.get("/health")
