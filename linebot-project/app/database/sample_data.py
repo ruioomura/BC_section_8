@@ -16,8 +16,8 @@ def insert_sample_data():
 
     # データベースマネージャー初期化
     db_manager = DatabaseManager()
-    session_gen = db_manager.get_db()
-    session = next(session_gen)
+    # 直接セッションを取得
+    session = db_manager.get_session()
 
     try:
         # 既存データの確認と削除（開発環境のみ）
@@ -59,6 +59,7 @@ def insert_sample_data():
                 session.add(user)
                 created_users.append(user)
             else:
+                created_users.append(existing)
                 print(f"❌ ユーザー {user_data['line_user_id']} は既に存在します")
 
         session.flush()  # IDを取得するためflush
@@ -67,6 +68,7 @@ def insert_sample_data():
         # LINE送信履歴サンプル
         if created_users:
             session.query(LineLog).filter(LineLog.user_id.in_([u.id for u in created_users])).delete()
+
         line_logs_data = [
             {
                 "user_id": created_users[0].id,
@@ -115,7 +117,6 @@ def insert_sample_data():
         return False
     finally:
         session.close()
-
 
 if __name__ == "__main__":
     success = insert_sample_data()

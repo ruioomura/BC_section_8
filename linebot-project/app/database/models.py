@@ -160,6 +160,9 @@ class DatabaseManager:
         finally:
             db.close()
 
+    def get_session(self):
+        """直接セッション取得（サービス層用）"""
+        return self.SessionLocal()
 
 # グローバルインスタンス
 try:
@@ -183,7 +186,7 @@ if __name__ == "__main__":
     # データベース初期化
     print("🚀 データベースを初期化中...")
 
-    if database_manager.create_tables():
+    if database_manager and database_manager.create_tables():
         print("✅ データベース初期化完了")
     else:
         print("❌ データベース初期化失敗")

@@ -62,7 +62,7 @@ app.include_router(webhook.router, tags=["webhook"])
 @app.on_event("startup")
 async def startup_event():
     """アプリ起動時に実行される処理"""
-    print("🚀 LINE Bot APIが起動しました")
+    print("🚀 Line Bot API が起動しました")
     
     # 開発環境でサンプルデータ投入
     if os.getenv("LOAD_SAMPLE_DATA", "false").lower() == "true":

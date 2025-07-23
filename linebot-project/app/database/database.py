@@ -1,6 +1,6 @@
 # TODO: チームに共有後コメントアウト削除
 from sqlalchemy.orm import Session
-from database.models import User, LineLog, SearchLog
+from database.models import User, LineLog, SearchLog, database_manager
 from typing import Optional, List
 import json
 
@@ -17,6 +17,9 @@ class WeatherBotService:
     ) -> User:
         """ユーザー作成"""
         try:
+            print(f"🔍 [Service] ユーザー作成開始: {line_user_id}")
+            print(f"🔗 [Service] セッション型: {type(db)}")
+
             user = User(
                 line_user_id=line_user_id,
                 display_name=display_name,
@@ -26,8 +29,11 @@ class WeatherBotService:
             db.add(user)
             db.commit()
             db.refresh(user)
+
+            print(f"✅ [Service] ユーザー作成成功: {user.id}")
             return user
         except Exception as e:
+            print(f"❌ [Service] ユーザー作成エラー: {e}")
             db.rollback()
             raise e
 
@@ -35,7 +41,17 @@ class WeatherBotService:
     def get_user_by_line_id(db: Session, line_user_id: str) -> Optional[User]:
         """LINE User IDでユーザー取得"""
         try:
-            return db.query(User).filter(User.line_user_id == line_user_id).first()
+            print(f"🔍 [Service] ユーザー取得開始: {line_user_id}")
+            print(f"🔗 [Service] セッション型: {type(db)}")
+
+            result = db.query(User).filter(User.line_user_id == line_user_id).first()
+
+            if result:
+                print(f"✅ [Service] ユーザー発見: ID={result.id}")
+            else:
+                print(f"📭 [Service] ユーザー未発見: {line_user_id}")
+
+            return result
         except Exception as e:
             print(f"Database query error: {e}")
             return None
@@ -44,9 +60,12 @@ class WeatherBotService:
     def get_users(db: Session, skip: int = 0, limit: int = 100) -> List[User]:
         """ユーザー一覧取得"""
         try:
-            return db.query(User).offset(skip).limit(limit).all()
+            print(f"🔍 [Service] ユーザー一覧取得開始: skip={skip}, limit={limit}")
+            result = db.query(User).offset(skip).limit(limit).all()
+            print(f"✅ [Service] ユーザー一覧取得成功: {len(result)}件")
+            return result
         except Exception as e:
-            print(f"Database query error: {e}")
+            print(f"❌ [Service] ユーザー一覧取得エラー: {e}")
             return []
     
     @staticmethod
@@ -59,6 +78,7 @@ class WeatherBotService:
                 user.city = city
                 db.commit()
                 db.refresh(user)
+                print(f"✅ [Service] ユーザー更新成功: ID={user.id}")
             return user
         except Exception as e:
             db.rollback()
@@ -85,9 +105,11 @@ class WeatherBotService:
             db.add(log)
             db.commit()
             db.refresh(log)
+            print(f"✅ [Service] ログ追加成功: ID={log.log_id}")
             return log
         except Exception as e:
             db.rollback()
+            print(f"❌ [Service] ログ追加エラー: {e}")
             raise e
 
     @staticmethod
@@ -126,7 +148,9 @@ class WeatherBotService:
             db.add(log)
             db.commit()
             db.refresh(log)
+            print(f"✅ [Service] 検索履歴追加成功: ID={log.search_id}")
             return log
         except Exception as e:
             db.rollback()
+            print(f"❌ [Service] 検索履歴追加エラー: {e}")
             raise e
