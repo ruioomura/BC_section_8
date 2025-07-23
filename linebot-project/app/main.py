@@ -5,7 +5,6 @@ from fastapi import FastAPI, Depends, HTTPException
 # CHANGED: 挿入
 from sqlalchemy.orm import Session
 # CHANGED: 挿入, REVIEW: app/api/routes.py追加して動作確認
-from api.routes import router
 
 # CHANGED: 挿入
 import sys
@@ -21,33 +20,38 @@ sys.path.append('/app')
 # データベース関連のインポート
 try:
     from database.models import database_manager, get_database
-    from database.database import LineBotService
-    from api.routes import router as api_router
-    print("✅ データベース・API関連のインポート成功")
+    print("✅ データベースモデルインポート成功")
 except ImportError as e:
     print(f"❌ データベース・API関連のインポートエラー: {e}")
-    api_router = None
     database_manager = None
 
+# API関連のインポート（遅延インポート）
+api_router = None
+try:
+    from api.routes import router as api_router
+    print("✅ API関連のインポート成功")
+except ImportError as e:
+    print(f"❌ API関連のインポートエラー: {e}")
+
 # ルーター関連のインポート
+health = None
+webhook = None
 try:
     from routers import health, webhook
     print("✅ ルーター関連のインポート成功")
 except ImportError as e:
     print(f"❌ ルーター関連のインポートエラー: {e}")
-    health = None
-    webhook = None
 
 # NOTE: (るい)学習用→まとめたら削除
 # データベース初期化
-try:
-    database_manager.create_tables()
-    print("✅ データベース初期化成功")
-except Exception as e:
-    print(f"⚠️ データベース初期化エラー: {e}")
+if database_manager:
+    try:
+        database_manager.create_tables()
+        print("✅ データベース初期化成功")
+    except Exception as e:
+        print(f"⚠️ データベース初期化エラー: {e}")
 
-load_dotenv()
-
+# FastAPIアプリケーション初期化
 app = FastAPI(
     title="LINE Bot with OpenAI",
     version="1.0.0",
@@ -96,8 +100,14 @@ async def root():
     """基本的なヘルスチェック"""
     return {
         "message": "LINE Bot with OpenAI Samurai is running!",
-        "endpoints": {"health": "/health", "webhook": "/webhook", "docs": "/docs"},
-        # TODO: "version": "1.0.0"を追加
+        "status": "healthy",
+        "version": "1.0.0",
+        "endpoints": {
+            "docs": "/docs",
+            "health": "/health",
+            "webhook": "/webhook",
+            "api": "/api/v1"
+        }
     }
 
 @app.get("/health")

@@ -1,13 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database.models import get_database, User, LineLog, SearchLog
-from database.database import LineBotService
 from pydantic import BaseModel
 from typing import Optional
 import traceback
 
 router = APIRouter()
-
 
 # リクエスト用Pydanticモデル
 class UserCreate(BaseModel):
@@ -16,11 +14,13 @@ class UserCreate(BaseModel):
     prefecture: Optional[str] = None
     city: Optional[str] = None
 
-
 @router.post("/users/", response_model=dict)
 async def create_user(user: UserCreate, db: Session = Depends(get_database)):
     """ユーザー作成API"""
     try:
+        # 遅延インポートで循環インポートを回避
+        from database.database import LineBotService
+
         print(f"🔍 ユーザー作成リクエスト受信: {user.line_user_id}")
         print(f"📋 リクエストデータ: {user.dict()}")
         print(f"🔗 データベースセッション型: {type(db)}")
@@ -43,10 +43,10 @@ async def create_user(user: UserCreate, db: Session = Depends(get_database)):
         )
 
         print(f"✅ ユーザー作成成功: {new_user.id}")
-        return {"message": "User created successfully", "user": new_user.to_dict()}
+        result = {"message": "User created successfully", "user": new_user.to_dict()}
         print(f"📤 レスポンス準備完了")
-
-        return
+        
+        return result
 
     except HTTPException as he:
         print(f"🔄 HTTPException: {he.detail}")
@@ -61,6 +61,8 @@ async def create_user(user: UserCreate, db: Session = Depends(get_database)):
 async def get_user(line_user_id: str, db: Session = Depends(get_database)):
     """ユーザー取得"""
     try:
+        from database.database import LineBotService
+
         print(f"🔍 ユーザー取得リクエスト: {line_user_id}")
 
         user = LineBotService.get_user_by_line_id(db, line_user_id)
@@ -86,6 +88,8 @@ async def get_users(
 ):
     """ユーザー一覧取得"""
     try:
+        from database.database import LineBotService
+
         print(f"🔍 ユーザー一覧取得リクエスト: skip={skip}, limit={limit}")
 
         users = LineBotService.get_users(db, skip=skip, limit=limit)
@@ -104,6 +108,8 @@ async def get_users(
 async def get_database_stats(db: Session = Depends(get_database)):
     """データベース統計情報"""
     try:
+        from database.models import User, LineLog, SearchLog
+
         print("🔍 統計情報取得リクエスト")
 
         # 個別にクエリして問題箇所を特定
@@ -149,23 +155,19 @@ async def get_database_stats(db: Session = Depends(get_database)):
             print(f"❌ 成功検索数取得エラー: {e}")
             search_success = 0
 
-        stats = {
+            stats = {
             "users": {
-                "total": db.query(User).count(),
-                "active": db.query(User).filter(User.is_active == True).count(),
+                "total": user_total,
+                "active": user_active
             },
             "line_logs": {
-                "total": db.query(LineLog).count(),
-                "success": db.query(LineLog)
-                .filter(LineLog.response_status == "success")
-                .count(),
+                "total": log_total,
+                "success": log_success
             },
             "search_logs": {
-                "total": db.query(SearchLog).count(),
-                "success": db.query(SearchLog)
-                .filter(SearchLog.is_success == True)
-                .count(),
-            },
+                "total": search_total,
+                "success": search_success
+            }
         }
 
         print(f"✅ 統計情報取得成功: {stats}")

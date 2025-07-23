@@ -1,11 +1,21 @@
 # TODO: チームに共有後コメントアウト削除
 from sqlalchemy.orm import Session
-from database.models import User, LineLog, SearchLog, database_manager
 from typing import Optional, List
 import json
 
-class WeatherBotService:
-    """FastAPI用データベースサービス"""
+# 循環インポートを避けるため、関数内でインポート
+def get_models():
+    """モデルクラスを動的にインポート"""
+    from database.models import User, LineLog, SearchLog
+    return User, LineLog, SearchLog
+
+def get_database_manager():
+    """データベースマネージャーを動的にインポート"""
+    from database.models import database_manager
+    return database_manager
+
+class LineBotService:
+    """LINE Bot用データベースサービス"""
 
     @staticmethod
     def create_user(
@@ -14,11 +24,14 @@ class WeatherBotService:
         display_name: str = None,
         prefecture: str = None,
         city: str = None,
-    ) -> User:
+    ):
         """ユーザー作成"""
         try:
-            print(f"🔍 [Service] ユーザー作成開始: {line_user_id}")
-            print(f"🔗 [Service] セッション型: {type(db)}")
+            # 関数内でモデルをインポート
+            User, _, _ = get_models()
+
+            print(f"🔍 [LineBotService] ユーザー作成開始: {line_user_id}")
+            print(f"🔗 [LineBotService] セッション型: {type(db)}")
 
             user = User(
                 line_user_id=line_user_id,
@@ -38,9 +51,11 @@ class WeatherBotService:
             raise e
 
     @staticmethod
-    def get_user_by_line_id(db: Session, line_user_id: str) -> Optional[User]:
+    def get_user_by_line_id(db: Session, line_user_id: str):
         """LINE User IDでユーザー取得"""
         try:
+            User, _, _ = get_models()
+
             print(f"🔍 [Service] ユーザー取得開始: {line_user_id}")
             print(f"🔗 [Service] セッション型: {type(db)}")
 
@@ -57,9 +72,11 @@ class WeatherBotService:
             return None
 
     @staticmethod
-    def get_users(db: Session, skip: int = 0, limit: int = 100) -> List[User]:
+    def get_users(db: Session, skip: int = 0, limit: int = 100):
         """ユーザー一覧取得"""
         try:
+            User, _, _ = get_models()
+
             print(f"🔍 [Service] ユーザー一覧取得開始: skip={skip}, limit={limit}")
             result = db.query(User).offset(skip).limit(limit).all()
             print(f"✅ [Service] ユーザー一覧取得成功: {len(result)}件")
@@ -69,9 +86,11 @@ class WeatherBotService:
             return []
     
     @staticmethod
-    def update_user_location(db: Session, user_id: int, prefecture: str, city: str) -> Optional[User]:
+    def update_user_location(db: Session, user_id: int, prefecture: str, city: str):
         """ユーザー位置情報更新"""
         try:
+            User, _, _ = get_models()
+
             user = db.query(User).filter(User.id == user_id).first()
             if user:
                 user.prefecture = prefecture
@@ -89,9 +108,11 @@ class WeatherBotService:
     def add_line_log(db: Session, user_id: int, message_type: str, send_message: str = None,
                     receive_message: str = None, weather_data: dict = None, 
                     response_status: str = 'success', error_message: str = None,
-                    processing_time: float = None) -> LineLog:
+                    processing_time: float = None):
         """LINE送信履歴追加"""
         try:
+            _, LineLog, _ = get_models()
+
             log = LineLog(
                 user_id=user_id,
                 message_type=message_type,
@@ -113,9 +134,11 @@ class WeatherBotService:
             raise e
 
     @staticmethod
-    def get_user_line_logs(db: Session, user_id: int, skip: int = 0, limit: int = 50) -> List[LineLog]:
+    def get_user_line_logs(db: Session, user_id: int, skip: int = 0, limit: int = 50):
         """ユーザーのLINE送信履歴取得"""
         try:
+            _, LineLog, _ = get_models()
+
             return db.query(LineLog)\
                      .filter(LineLog.user_id == user_id)\
                      .order_by(LineLog.created_at.desc())\
@@ -130,9 +153,11 @@ class WeatherBotService:
     def add_search_log(db: Session, api_name: str, search_query: str, response_code: int,
                       is_success: bool, user_id: int = None, prefecture: str = None,
                       city: str = None, api_response: dict = None, response_time: float = None,
-                      error_details: str = None) -> SearchLog:
+                      error_details: str = None):
         """検索履歴追加"""
         try:
+            _, _, SearchLog = get_models()
+
             log = SearchLog(
                 user_id=user_id,
                 api_name=api_name,
