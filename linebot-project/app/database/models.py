@@ -176,10 +176,14 @@ except Exception as e:
 # FastAPI用の依存性注入関数
 def get_database():
     """データベースセッション取得"""
-    if database_manager:
-        return database_manager.get_db()
-    else:
+    if not database_manager:
         raise Exception("DatabaseManager is not initialized")
+    
+    db = database_manager.SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
 
 if __name__ == "__main__":
