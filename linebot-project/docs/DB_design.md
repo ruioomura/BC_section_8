@@ -20,6 +20,39 @@
 
 ![ER図](linebot-project.png)
 
+---
+
+## ディレクトリ構成
+
+```yaml
+linebot-project
+├── docker-compose.yml         # Docker Compose設定
+├── Dockerfile                 # Dockerイメージ設定
+├── requirements.txt           # Python依存関係
+├── .env                       # 環境変数（Git管理外）
+├── .env.example               # 環境変数テンプレート
+├── .gitignore                 # Git除外ファイル
+└── app/
+    ├── main.py                # FastAPIメインアプリケーション
+    ├── database/
+    │   ├── __init__.py
+    │   ├── models.py          # SQLAlchemyモデル
+    │   ├── database.py        # データベース操作
+    │   └── sample_data.py     # サンプルデータ
+    ├── api/
+    │   ├── __init__.py
+    │   └── routes.py          # APIルート
+    ├── services/
+    │   ├── __init__.py
+    │   └── openai_service.py  # OpenAI設定
+    ├── data/                  # SQLiteファイル格納
+    │   └── .gitkeep
+    └── logs/
+        └── .gitkeep
+```
+
+---
+
 ## テーブル一覧
 
 | テーブル名 | 説明 |
@@ -335,6 +368,7 @@ class DatabaseTestCase(unittest.TestCase):
 | 日付 | 内容 | 担当者 |
 | --- | --- | --- |
 | 2025/07/23 | 初版作成 | るい |
+| 2025/07/23 | 改編 | るい |
 
 ---
 
