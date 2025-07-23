@@ -11,16 +11,17 @@ from sqlalchemy import (
     Float,
     ForeignKey,
 )
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import relationship, sessionmaker
-from datetime import datetime
+
+from sqlalchemy.orm import relationship, sessionmaker, declarative_base
+from datetime import datetime, timezone
 from dotenv import load_dotenv
 
 # 環境変数読み込み
 load_dotenv()
 
+# TODO: （るい）学習用→まとめたら削除
+# NOTE: SQLAlchemyのORM（Object-Relational Mapping）の基底クラスを作成
 Base = declarative_base()
-
 
 class User(Base):
     __tablename__ = "users"
@@ -31,9 +32,9 @@ class User(Base):
     prefecture = Column(String(100))
     city = Column(String(100))
     is_active = Column(Boolean, nullable=False, default=True)
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=datetime.now)
     updated_at = Column(
-        DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime, nullable=False, default=datetime.now(timezone.utc), onupdate=datetime.now(timezone.utc)
     )
     last_accessed_at = Column(DateTime)
 
@@ -59,6 +60,8 @@ class User(Base):
             else None,
         }
 
+# Base.metadata.create_all() でテーブル作成
+
 
 class LineLog(Base):
     __tablename__ = "line_logs"
@@ -74,7 +77,7 @@ class LineLog(Base):
     response_status = Column(String(20))
     error_message = Column(Text)
     processing_time = Column(Float)
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=datetime.now(timezone.utc))
 
     # リレーションシップ
     user = relationship("User", back_populates="line_logs")
@@ -94,7 +97,7 @@ class SearchLog(Base):
     response_time = Column(Float)
     is_success = Column(Boolean, nullable=False, default=False)
     error_details = Column(Text)
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=datetime.now(timezone.utc))
 
     # リレーションシップ
     user = relationship("User", back_populates="search_logs")
@@ -114,6 +117,8 @@ class DatabaseManager:
                 os.makedirs(db_dir, exist_ok=True)
 
         # エンジン作成
+        # TODO: （るい）学習用→まとめたら削除
+        # NOTE: データベースとの接続を管理するSQLAlchemyのコアコンポーネント
         self.engine = create_engine(
             self.database_url,
             echo=os.getenv("SQL_ECHO", "False").lower() == "true",
