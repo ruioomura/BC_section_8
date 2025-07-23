@@ -56,13 +56,23 @@ app = FastAPI(
 
 # NOTE: (るい)学習用→まとめたら削除
 # ルーター追加（エラーハンドリング付き）
-if router:
-    app.include_router(router, prefix="/api/v1")
+if api_router:
+    app.include_router(api_router, prefix="/api/v1")
     print("✅ ルーター追加成功")
 else:
     print("⚠️ ルーター追加失敗")
-app.include_router(health.router, tags=["health"])
-app.include_router(webhook.router, tags=["webhook"])
+
+if health:
+    app.include_router(health.router, tags=["health"])
+    print("✅ ヘルスチェックルーター追加成功")
+else:
+    print("⚠️ ヘルスチェックルーター追加失敗")
+
+if webhook:
+    app.include_router(webhook.router, tags=["webhook"])
+    print("✅ ウェブフックルーター追加成功")
+else:
+    print("⚠️ ウェブフックルーター追加失敗")
 
 # CHANGED: 挿入（るい）
 @app.on_event("startup")
@@ -91,11 +101,38 @@ async def root():
     }
 
 @app.get("/health")
-async def health_check(db: Session = Depends(get_database)):
-    """データベース接続確認付きヘルスチェック"""
-    try:
-        db.execute("SELECT 1")  # 簡単なクエリでDB接続確認
-        return {"status": "healthy", "database": "connected"}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
+async def health_check():
+    """基本的なヘルスチェック"""
+    if database_manager:
+        try:
+            # データベース接続テスト
+            session_gen = database_manager.get_db()
+            session = next(session_gen)
+            session.execute("SELECT 1")
+            session.close()
+            return {"status": "healthy", "database": "connected"}
+        except Exception as e:
+            return {"status": "unhealthy", "database": "disconnected", "error": str(e)}
+    else:
+        return {"status": "unhealthy", "database": "not_initialized"}
+
+# デバッグ用エンドポイント
+@app.get("/debug")
+async def debug_info():
+    """デバッグ情報"""
+    return {
+        "python_path": sys.path,
+        "current_dir": os.getcwd(),
+        "modules_loaded": {
+            "api_router": api_router is not None,
+            "database_manager": database_manager is not None,
+            "health_router": health is not None,
+            "webhook_router": webhook is not None
+        },
+        "environment_vars": {
+            "DATABASE_URL": os.getenv("DATABASE_URL"),
+            "ENVIRONMENT": os.getenv("ENVIRONMENT"),
+            "LOAD_SAMPLE_DATA": os.getenv("LOAD_SAMPLE_DATA")
+        }
+    }
 
