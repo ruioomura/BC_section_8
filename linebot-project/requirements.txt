@@ -1,5 +1,35 @@
-fastapi
-uvicorn[standard]
-line-bot-sdk
-python-dotenv
-openai==1.97.1
+# TODO: チームに共有後コメントアウト削除
+# FastAPI関連
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+
+# データベース関連
+SQLAlchemy>=2.0.23
+alembic>=1.12.1
+
+# 環境変数・設定管理
+python-dotenv>=1.0.0
+pydantic-settings>=2.0.0
+
+# 日時・タイムゾーン処理
+pytz>=2023.3
+
+# HTTP クライアント（外部API用）
+httpx>=0.25.0
+aiohttp>=3.9.0
+
+# AI・OpenAI
+openai>=1.0.0
+
+# 暗号化（セキュリティ用）
+cryptography>=41.0.0
+
+# テスト用（開発環境）
+pytest>=7.4.3
+pytest-asyncio>=0.21.1
+
+# ログ・モニタリング
+structlog>=23.1.0
+
+# LINE Bot SDK
+line-bot-sdk>=3.5.0
