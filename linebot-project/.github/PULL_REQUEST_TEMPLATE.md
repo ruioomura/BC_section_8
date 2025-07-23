@@ -12,10 +12,11 @@
 
 ## ✅ 動作確認手順
 
-- [ ] `pnpm dev` 起動
-- [ ] ブラウザ http://localhost:3000 確認
-- [ ] API エンドポイント http://localhost:5000/api/posts 確認
-- [ ] Prisma Studio で DB 確認済み
+- [ ] docker-compose up -d 起動
+- [ ] ブラウザ http://localhost:8000/health 確認
+- [ ] LINE BOT の動作テスト実施
+- [ ] OpenAI API 連携の動作確認
+- [ ] SQLite データベースの確認
 
 ## ✅ スクリーンショット（UI 変更がある場合）
 
@@ -23,9 +24,10 @@
 
 ## ✅ チェックリスト
 
-- [ ] Lint エラーなし（`pnpm lint`）
-- [ ] Prettier フォーマット済（`pnpm format`）
-- [ ] TypeScript エラーなし
+- [ ] Ruff エラーなし（ruff check .）
+- [ ] Black フォーマット済（black .）
+- [ ] 型チェックエラーなし（mypy app/）
+- [ ] テスト通過（pytest）
 - [ ] 動作確認済み
 - [ ] レビュワーアサイン済み
 
