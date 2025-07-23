@@ -1,5 +1,6 @@
 # TODO: チームに共有後コメントアウト削除
 import os
+from sqlalchemy.orm import declarative_base
 from sqlalchemy import (
     create_engine,
     Column,
@@ -10,17 +11,16 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    func,
 )
 
-from sqlalchemy.orm import relationship, sessionmaker, declarative_base
+from sqlalchemy.orm import relationship, sessionmaker
 from datetime import datetime, timezone
 from dotenv import load_dotenv
 
 # 環境変数読み込み
 load_dotenv()
 
-# TODO: （るい）学習用→まとめたら削除
-# NOTE: SQLAlchemyのORM（Object-Relational Mapping）の基底クラスを作成
 Base = declarative_base()
 
 class User(Base):
@@ -33,9 +33,7 @@ class User(Base):
     city = Column(String(100))
     is_active = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime, nullable=False, default=datetime.now)
-    updated_at = Column(
-        DateTime, nullable=False, default=datetime.now(timezone.utc), onupdate=datetime.now(timezone.utc)
-    )
+    updated_at = Column(DateTime, nullable=False, default=func.now(), onupdate=func.now())
     last_accessed_at = Column(DateTime)
 
     # リレーションシップ
@@ -73,7 +71,7 @@ class LineLog(Base):
     message_type = Column(String(50))
     send_message = Column(Text)
     receive_message = Column(Text)
-    weather_data = Column(Text)  # JSON形式
+    weather_data = Column(Text)
     response_status = Column(String(20))
     error_message = Column(Text)
     processing_time = Column(Float)
@@ -97,7 +95,7 @@ class SearchLog(Base):
     response_time = Column(Float)
     is_success = Column(Boolean, nullable=False, default=False)
     error_details = Column(Text)
-    created_at = Column(DateTime, nullable=False, default=datetime.now(timezone.utc))
+    created_at = Column(DateTime, nullable=False, default=func.now())
 
     # リレーションシップ
     user = relationship("User", back_populates="search_logs")

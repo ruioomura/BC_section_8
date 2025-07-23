@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from database.models import User, LineLog, SearchLog
 from typing import Optional, List
 import json
+import os
 
 class WeatherBotService:
     """FastAPI用データベースサービス"""
