@@ -11,26 +11,26 @@ services:
     environment:
       - PYTHONUNBUFFERED=1
       # データベース関連の環境変数追加
-      - DATABASE_URL=sqlite:///data/weather_bot.db
+      - DATABASE_URL=sqlite:///data/linebot.db
       - PYTHONPATH=/app
     env_file:
       - .env
     # データベース初期化を含むコマンドに変更
     command: sh -c "python database/models.py && uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
     networks:
-      - weather_bot_network
+      - linebot_network
 
   # SQLite Web管理ツール（開発用）
   sqlite-web:
     image: coleifer/sqlite-web
-    container_name: weather_bot_sqlite_web
+    container_name:  linebot_sqlite_web
     ports:
       - "8080:8080"
     volumes:
       - db_data:/data
-    command: sqlite_web -H 0.0.0.0 -x /data/weather_bot.db
+    command: sqlite_web -H 0.0.0.0 -x /data/linebot.db
     networks:
-      - weather_bot_network
+      - linebot_network
     depends_on:
       - api
     profiles:
@@ -43,5 +43,5 @@ volumes:
 
 # ネットワーク設定
 networks:
-  weather_bot_network:
+   linebot_network:
     driver: bridge

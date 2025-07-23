@@ -101,7 +101,7 @@ class SearchLog(Base):
 # データベースエンジンとセッション管理
 class DatabaseManager:
     def __init__(self):
-        self.database_url = os.getenv('DATABASE_URL', 'sqlite:///data/weather_bot.db')
+        self.database_url = os.getenv('DATABASE_URL', 'sqlite:///data/linebot.db')
         
         # データディレクトリの作成
         if self.database_url.startswith('sqlite:///'):
