@@ -6,6 +6,7 @@ import logging
 
 from app.config import settings
 from app.services.openai_service import openai_service  # 追加
+from app.services.command_handler import handle_command
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -35,7 +36,18 @@ def handle_text_message(event: MessageEvent):
 
     logger.info(f"Received message from {user_id}: {user_message}")
 
-    # OpenAI で侍の応答を生成（更新部分）
+    # ① コマンド処理
+    command_response = handle_command(user_message, user_id)
+
+    if command_response:
+        # コマンドに該当 → 返信
+        line_bot_api.reply_message(
+            event.reply_token,
+            TextSendMessage(text=command_response)
+        )
+        return  # 処理終了
+
+    # ② OpenAI で侍の応答を生成（更新部分）
     try:
         # 挨拶の判定
         context = None
