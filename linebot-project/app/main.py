@@ -4,11 +4,6 @@ from fastapi import FastAPI, Depends, HTTPException
 
 # CHANGED: 挿入
 from sqlalchemy.orm import Session
-
-# CHANGED: 挿入
-from database.models import database_manager, get_database
-from database.database import WeatherBotService
-
 # CHANGED: 挿入, REVIEW: app/api/routes.py追加して動作確認
 from api.routes import router
 
@@ -18,19 +13,30 @@ import sys
 import os
 
 from dotenv import load_dotenv
-from routers import health, webhook  # ルーターをインポート
+
 
 # パス設定
 sys.path.append('/app')
 
+# データベース関連のインポート
 try:
     from database.models import database_manager, get_database
-    from database.database import WeatherBotService
-    from api.routes import router
+    from database.database import linebot_service
+    from api.routes import router as api_router
+    print("✅ データベース・API関連のインポート成功")
 except ImportError as e:
-    print(f"❌ インポートエラー: {e}")
-    # インポートエラーでも起動を続行
-    router = None
+    print(f"❌ データベース・API関連のインポートエラー: {e}")
+    api_router = None
+    database_manager = None
+
+# ルーター関連のインポート
+try:
+    from routers import health, webhook
+    print("✅ ルーター関連のインポート成功")
+except ImportError as e:
+    print(f"❌ ルーター関連のインポートエラー: {e}")
+    health = None
+    webhook = None
 
 # NOTE: (るい)学習用→まとめたら削除
 # データベース初期化
