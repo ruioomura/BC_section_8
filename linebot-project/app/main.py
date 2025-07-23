@@ -13,9 +13,11 @@ app = FastAPI()
 line_bot_api = LineBotApi(os.getenv("LINE_CHANNEL_ACCESS_TOKEN"))
 handler = WebhookHandler(os.getenv("LINE_CHANNEL_SECRET"))
 
+
 @app.get("/")
 def health_check():
     return {"status": "ok", "message": "FastAPI is running!"}
+
 
 @app.post("/webhook")
 async def callback(request: Request):
@@ -29,6 +31,7 @@ async def callback(request: Request):
 
     return "OK"
 
+
 @handler.add(MessageEvent, message=TextMessage)
 def handle_message(event):
     user_message = event.message.text
@@ -36,6 +39,5 @@ def handle_message(event):
 
     # エコー返信
     line_bot_api.reply_message(
-        event.reply_token,
-        TextSendMessage(text=f"『{user_message}』と言いましたね！")
+        event.reply_token, TextSendMessage(text=f"『{user_message}』と言いましたね！")
     )
