@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from dotenv import load_dotenv
-from app.routers import health, webhook  # ルーターをインポート
+from routers import health, webhook  # ルーターをインポート
 
 load_dotenv()
 
