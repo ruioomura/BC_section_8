@@ -5,7 +5,7 @@ from linebot.models import MessageEvent, TextMessage, TextSendMessage
 import logging
 
 from app.config import settings
-from app.services.openai_service import openai_service  # 追加
+from app.services.openai_service import openai_service
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
