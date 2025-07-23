@@ -152,5 +152,5 @@ class WeatherBotService:
             return log
         except Exception as e:
             db.rollback()
-            print(f"❌ [Service] 検索履歴追加エラー: {e}")
+            
             raise e

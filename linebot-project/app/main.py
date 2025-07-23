@@ -21,7 +21,7 @@ sys.path.append('/app')
 # データベース関連のインポート
 try:
     from database.models import database_manager, get_database
-    from database.database import linebot_service
+    from database.database import LineBotService
     from api.routes import router as api_router
     print("✅ データベース・API関連のインポート成功")
 except ImportError as e:

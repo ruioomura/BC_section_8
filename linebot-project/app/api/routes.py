@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database.models import get_database, User, LineLog, SearchLog
-from database.database import WeatherBotService
+from database.database import LineBotService
 from pydantic import BaseModel
 from typing import Optional
 import traceback
@@ -26,7 +26,7 @@ async def create_user(user: UserCreate, db: Session = Depends(get_database)):
         print(f"🔗 データベースセッション型: {type(db)}")
 
         print("🔍 既存ユーザーチェック開始...")
-        existing_user = WeatherBotService.get_user_by_line_id(db, user.line_user_id)
+        existing_user = LineBotService.get_user_by_line_id(db, user.line_user_id)
 
         if existing_user:
             print(f"⚠️ ユーザー既存: {user.line_user_id}")
@@ -34,7 +34,7 @@ async def create_user(user: UserCreate, db: Session = Depends(get_database)):
 
         print("✅ ユーザー重複なし、作成開始...")
 
-        new_user = WeatherBotService.create_user(
+        new_user = LineBotService.create_user(
             db=db,
             line_user_id=user.line_user_id,
             display_name=user.display_name,
@@ -46,7 +46,7 @@ async def create_user(user: UserCreate, db: Session = Depends(get_database)):
         return {"message": "User created successfully", "user": new_user.to_dict()}
         print(f"📤 レスポンス準備完了")
 
-        return result
+        return
 
     except HTTPException as he:
         print(f"🔄 HTTPException: {he.detail}")
@@ -63,7 +63,7 @@ async def get_user(line_user_id: str, db: Session = Depends(get_database)):
     try:
         print(f"🔍 ユーザー取得リクエスト: {line_user_id}")
 
-        user = WeatherBotService.get_user_by_line_id(db, line_user_id)
+        user = LineBotService.get_user_by_line_id(db, line_user_id)
         if not user:
             raise HTTPException(
                 status_code=404, detail=f"User '{line_user_id}' not found"
@@ -88,7 +88,7 @@ async def get_users(
     try:
         print(f"🔍 ユーザー一覧取得リクエスト: skip={skip}, limit={limit}")
 
-        users = WeatherBotService.get_users(db, skip=skip, limit=limit)
+        users = LineBotService.get_users(db, skip=skip, limit=limit)
         result = [user.to_dict() for user in users]
 
         print(f"✅ ユーザー一覧取得成功: {len(result)}件")
