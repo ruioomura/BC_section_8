@@ -1,0 +1,103 @@
+# TODO: チームに共有後コメントアウト削除
+import json
+import os
+import sys
+from datetime import datetime, timedelta
+
+# パス設定
+sys.path.append("/app")
+
+from database.models import DatabaseManager, User, LineLog, SearchLog
+
+def insert_sample_data():
+    """サンプルデータ投入"""
+
+    print("🚀 サンプルデータの投入を開始します...")
+
+    # データベースマネージャー初期化
+    db_manager = DatabaseManager()
+    session_gen = db_manager.get_db()
+    session = next(session_gen)
+
+    try:
+        # チーム開発用サンプルユーザー
+        team_users = [
+            {
+                "line_user_id": "U_dev_user_001",
+                "display_name": "開発太郎",
+                "prefecture": "東京都",
+                "city": "新宿区",
+                "is_active": True,
+            },
+            {
+                "line_user_id": "U_dev_user_002",
+                "display_name": "テスト花子",
+                "prefecture": "大阪府",
+                "city": "大阪市",
+                "is_active": True,
+            },
+        ]
+
+        # ユーザー作成
+        created_users = []
+        for user_data in team_users:
+            user = User(**user_data)
+            session.add(user)
+            created_users.append(user)
+
+        session.flush()  # IDを取得するためflush
+        print(f"✅ {len(created_users)}人のユーザーを作成しました")
+
+        # LINE送信履歴サンプル
+        line_logs_data = [
+            {
+                "user_id": created_users[0].id,
+                "message_type": "text",
+                "send_message": "今日の天気を教えて",
+                "receive_message": "東京都新宿区の今日の天気は晴れです。",
+                "weather_data": json.dumps(
+                    {"location": "東京都新宿区", "weather": "晴れ", "temperature": 25}
+                ),
+                "response_status": "success",
+                "processing_time": 1.2,
+            }
+        ]
+
+        for log_data in line_logs_data:
+            line_log = LineLog(**log_data)
+            session.add(line_log)
+
+        # 検索履歴サンプル
+        search_logs_data = [
+            {
+                "user_id": created_users[0].id,
+                "api_name": "openweathermap",
+                "search_query": "東京都新宿区 current weather",
+                "prefecture": "東京都",
+                "city": "新宿区",
+                "response_code": 200,
+                "response_time": 0.45,
+                "is_success": True,
+            }
+        ]
+
+        for search_data in search_logs_data:
+            search_log = SearchLog(**search_data)
+            session.add(search_log)
+
+        session.commit()
+        print("🎉 サンプルデータの投入が完了しました！")
+        return True
+
+    except Exception as e:
+        session.rollback()
+        print(f"❌ エラーが発生しました: {e}")
+        return False
+    finally:
+        session.close()
+
+
+if __name__ == "__main__":
+    success = insert_sample_data()
+    if not success:
+        sys.exit(1)
