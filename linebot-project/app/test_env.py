@@ -13,7 +13,7 @@ load_dotenv()
 # load_dotenv()
 
 # weather_service を使う！
-# from app.services.weather_service import get_weather_info
+# from services.weather_service import get_weather_info
 
 # TEST:２ 再度実行 
 # result = get_weather_info("東京")
@@ -28,7 +28,7 @@ load_dotenv()
 #     for r in results:
 #         print(r["title"], "-", r["link"])
 
-# from app.services.google_search_service import search_google
+# from services.google_search_service import search_google
 
 # TEST:４
 # results = search_google("侍エンジニア ブートキャンプ")
@@ -48,9 +48,9 @@ load_dotenv()
 #     print(r)
 
 # TEST:６
-# from app.services.google_search_service import search_google
-# from app.services.response_formatter import format_search_results
-# from app.services.search_filter import filter_search_results
+# from services.google_search_service import search_google
+# from services.response_formatter import format_search_results
+# from services.search_filter import filter_search_results
 
 # # ステップ①：Googleで検索
 # raw_results = search_google("侍エンジニア ブートキャンプ")
@@ -67,8 +67,8 @@ load_dotenv()
 #     print(r)
 
 # TEST:７
-from app.services.response_formatter import format_search_results
-from app.services.search_filter import filter_search_results
+from services.response_formatter import format_search_results
+from services.search_filter import filter_search_results
 from tests.mock_search_data import mock_raw_results
 
 # TEST: 整形処理
@@ -82,7 +82,7 @@ from tests.mock_search_data import mock_raw_results
 #     print(r)
 
 # TEST:８
-from app.services.response_generator import generate_response_from_results
+from services.response_generator import generate_response_from_results
 
 # モックデータ（整形＆フィルタ済みの検索結果）
 mock_results = [

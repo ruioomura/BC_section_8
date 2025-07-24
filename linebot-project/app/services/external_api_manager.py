@@ -1,7 +1,7 @@
-from app.services.weather_service import get_weather
-from app.services.web_search_service import search_google
-from app.services.response_formatter import format_search_results
-from app.services.search_filter import filter_search_results
+from services.weather_service import get_weather
+from services.web_search_service import search_google
+from services.response_formatter import format_search_results
+from services.search_filter import filter_search_results
 
 
 def fetch_all_info(query: str, city: str = "Tokyo") -> dict:

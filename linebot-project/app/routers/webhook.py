@@ -6,11 +6,9 @@ import logging
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 
-
-from app.config import settings
-from app.services.openai_service import openai_service  # 追加
-from app.services.command_handler import handle_command
-from utils.message_validator import is_valid_message 
+from config import settings
+from services.openai_service import openai_service
+from services.command_handler import handle_command
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
