@@ -72,11 +72,26 @@ from app.services.search_filter import filter_search_results
 from tests.mock_search_data import mock_raw_results
 
 # TEST: 整形処理
-formatted = format_search_results(mock_raw_results)
+# formatted = format_search_results(mock_raw_results)
 
-# TEST: フィルタリング処理
-filtered = filter_search_results(formatted)
+# # TEST: フィルタリング処理
+# filtered = filter_search_results(formatted)
 
-print("✅ フィルタリング後の検索結果:")
-for r in filtered:
-    print(r)
+# print("✅ フィルタリング後の検索結果:")
+# for r in filtered:
+#     print(r)
+
+# TEST:８
+from app.services.response_generator import generate_response_from_results
+
+# モックデータ（整形＆フィルタ済みの検索結果）
+mock_results = [
+    {"title": "侍エンジニアは大阪からでも受講できる？", "link": "https://cloudil.jp/samurai-engineer-osaka/"},
+    {"title": "AIが学べるプログラミングスクールおすすめ10選", "link": "https://example.com/ai-school"},
+]
+
+# 応答文生成
+response_text = generate_response_from_results(mock_results)
+
+print("✅ 生成された応答文:")
+print(response_text)
