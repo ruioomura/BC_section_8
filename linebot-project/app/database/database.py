@@ -33,7 +33,7 @@ class LineBotService:
         """ユーザー作成"""
         try:
             # 関数内でモデルをインポート
-            User, _, _ = get_models()
+            User, _, _, _, _ = get_models()
 
             print(f"🔍 [LineBotService] ユーザー作成開始: {line_user_id}")
             print(f"🔗 [LineBotService] セッション型: {type(db)}")
@@ -71,7 +71,7 @@ class LineBotService:
     def get_user_by_line_id(db: Session, line_user_id: str):
         """LINE User IDでユーザー取得"""
         try:
-            User, _, _ = get_models()
+            User, _, _, _, _ = get_models()
 
             print(f"🔍 [Service] ユーザー取得開始: {line_user_id}")
             print(f"🔗 [Service] セッション型: {type(db)}")
@@ -97,7 +97,7 @@ class LineBotService:
     def get_users(db: Session, skip: int = 0, limit: int = 100) -> List['User']:
         """ユーザー一覧取得"""
         try:
-            User, _, _ = get_models()
+            User, _, _, _, _ = get_models()
 
             print(f"🔍 [LineBotService] ユーザー一覧取得開始: skip={skip}, limit={limit}")
             print(f"🔗 [LineBotService] セッション型: {type(db)}")
