@@ -1,18 +1,23 @@
 # TODO: チームに共有後コメントアウト削除
-from email import message
 from sqlalchemy.orm import Session
-from typing import Optional, List, TYPE_CHECKING
+from sqlalchemy import func, or_
+from typing import Optional, List, Dict, TYPE_CHECKING
+from datetime import datetime, timedelta
 import json
+# モデルインポート
+from database.models import get_models
+# または直接インポート（推奨）
+from database.models import User, LineLog, SearchLog, Conversation, ConversationMessage
 
 # 型チェック時のみインポート（実行時は循環インポートを回避）
 if TYPE_CHECKING:
-    from database.models import User, LineLog, SearchLog
+    from database.models import User, LineLog, SearchLog, Conversation, ConversationMessage
 
-# 循環インポートを避けるため、関数内でインポート
+# 実行時のモデル取得
 def get_models():
-    """モデルクラスを動的にインポート"""
-    from database.models import User, LineLog, SearchLog
-    return User, LineLog, SearchLog
+    """実行時にモデルクラスを動的にインポート"""
+    from database.models import User, LineLog, SearchLog, Conversation, ConversationMessage
+    return User, LineLog, SearchLog, Conversation, ConversationMessage
 
 class LineBotService:
     """LINE Bot用データベースサービス"""
@@ -457,8 +462,7 @@ class LineBotService:
     ) -> List['LineLog']:
         """LINE User IDでのチャット履歴取得"""
         try:
-            User,LineLog, _ = get_models()
-
+            
             print(f"🔍 [LineBotService] チャット履歴取得開始: {line_user_id}")
 
             if not hasattr(db, 'query'):
@@ -493,8 +497,7 @@ class LineBotService:
         """会話統計情報を取得"""
         try:
             from datetime import datetime, timedelta
-            User,LineLog, _ = get_models()
-
+            
             if not hasattr(db, 'query'):
                 return {"error": "Invalid database session"}
 
@@ -550,8 +553,7 @@ class LineBotService:
 
         try:
             from sqlalchemy import or_
-            User,LineLog, _ = get_models()
-        
+                    
             if not hasattr(db, 'query'):
                 print(f"❌ [LineBotService] クエリ実行不可能: {type(db)}")
                 return []
@@ -579,4 +581,255 @@ class LineBotService:
         
         except Exception as e:
             print(f"❌ [Service] チャット履歴検索エラー: {e}")
+            return []
+
+class ConversationService:
+    """会話セッション管理サービス"""
+
+    @staticmethod
+    def start_conversation(
+        db: Session,
+        user_id: int,
+        title: Optional[str] = None
+    ) -> 'Conversation':
+        """新しい会話セッションを開始"""
+        try:
+            User, _, _, Conversation, _ = get_models()
+            
+            print(f"🚀 [ConversationService] 新しい会話開始: user_id={user_id}")
+            
+            if not hasattr(db, 'add'):
+                raise Exception(f"Invalid database session type: {type(db)}")
+            
+            # ユーザー存在確認
+            user = db.query(User).filter(User.id == user_id).first()
+            if not user:
+                raise Exception(f"User not found: {user_id}")
+            
+            # アクティブな会話があれば終了
+            active_conversation = db.query(Conversation)\
+                                   .filter(Conversation.user_id == user_id)\
+                                   .filter(Conversation.is_active == True)\
+                                   .first()
+            
+            if active_conversation:
+                print(f"ℹ️  既存のアクティブ会話を終了: {active_conversation.conversation_id}")
+                active_conversation.is_active = False
+                active_conversation.ended_at = datetime.now()
+            
+            # 新しい会話作成
+            conversation = Conversation(
+                user_id=user_id,
+                title=title or f"会話 {datetime.now().strftime('%Y-%m-%d %H:%M')}",
+                is_active=True
+            )
+            
+            db.add(conversation)
+            db.commit()
+            db.refresh(conversation)
+            
+            print(f"✅ [ConversationService] 会話開始完了: conversation_id={conversation.conversation_id}")
+            return conversation
+            
+        except Exception as e:
+            print(f"❌ [ConversationService] 会話開始エラー: {e}")
+            if hasattr(db, 'rollback'):
+                db.rollback()
+            raise e
+
+    @staticmethod
+    def add_message(
+        db: Session,
+        conversation_id: int,
+        role: str,
+        content: str,
+        metadata: Optional[dict] = None,
+        processing_time: Optional[float] = None
+    ) -> 'ConversationMessage':
+        """会話にメッセージを追加"""
+        try:
+            import json
+            _, _, _, Conversation, ConversationMessage = get_models()
+            
+            print(f"📝 [ConversationService] メッセージ追加: conversation_id={conversation_id}, role={role}")
+            
+            if not hasattr(db, 'add'):
+                raise Exception(f"Invalid database session type: {type(db)}")
+            
+            # 会話存在確認
+            conversation = db.query(Conversation)\
+                           .filter(Conversation.conversation_id == conversation_id)\
+                           .first()
+            
+            if not conversation:
+                raise Exception(f"Conversation not found: {conversation_id}")
+            
+            # 次のシーケンス番号取得
+            last_sequence = db.query(ConversationMessage.sequence_number)\
+                             .filter(ConversationMessage.conversation_id == conversation_id)\
+                             .order_by(ConversationMessage.sequence_number.desc())\
+                             .first()
+            
+            next_sequence = (last_sequence[0] + 1) if last_sequence else 1
+            
+            # メッセージ作成
+            message = ConversationMessage(
+                conversation_id=conversation_id,
+                sequence_number=next_sequence,
+                role=role,
+                content=content,
+                metadata=json.dumps(metadata) if metadata else None,
+                processing_time=processing_time
+            )
+            
+            db.add(message)
+            
+            # 会話情報更新
+            conversation.message_count = db.query(ConversationMessage)\
+                                          .filter(ConversationMessage.conversation_id == conversation_id)\
+                                          .count() + 1
+            conversation.last_activity_at = datetime.now()
+            conversation.updated_at = datetime.now()
+            
+            db.commit()
+            db.refresh(message)
+            
+            print(f"✅ [ConversationService] メッセージ追加完了: message_id={message.message_id}")
+            return message
+            
+        except Exception as e:
+            print(f"❌ [ConversationService] メッセージ追加エラー: {e}")
+            if hasattr(db, 'rollback'):
+                db.rollback()
+            raise e
+
+    @staticmethod
+    def get_conversation_history(
+        db: Session,
+        conversation_id: int,
+        limit: Optional[int] = None
+    ) -> List['ConversationMessage']:
+        """会話履歴取得（文脈保持）"""
+        try:
+            _, _, _, _, ConversationMessage = get_models()
+            
+            print(f"🔍 [ConversationService] 会話履歴取得: conversation_id={conversation_id}")
+            
+            if not hasattr(db, 'query'):
+                raise Exception(f"Invalid database session type: {type(db)}")
+            
+            query = db.query(ConversationMessage)\
+                     .filter(ConversationMessage.conversation_id == conversation_id)\
+                     .order_by(ConversationMessage.sequence_number)
+            
+            if limit:
+                query = query.limit(limit)
+            
+            messages = query.all()
+            
+            print(f"✅ [ConversationService] 会話履歴取得完了: {len(messages)}件")
+            return messages
+            
+        except Exception as e:
+            print(f"❌ [ConversationService] 会話履歴取得エラー: {e}")
+            return []
+
+    @staticmethod
+    def get_user_conversations(
+        db: Session,
+        user_id: int,
+        limit: int = 10,
+        offset: int = 0,
+        include_inactive: bool = False
+    ) -> List['Conversation']:
+        """ユーザーの会話一覧取得"""
+        try:
+            _, _, _, Conversation, _ = get_models()
+            
+            print(f"🔍 [ConversationService] ユーザー会話一覧取得: user_id={user_id}")
+            
+            if not hasattr(db, 'query'):
+                raise Exception(f"Invalid database session type: {type(db)}")
+            
+            query = db.query(Conversation).filter(Conversation.user_id == user_id)
+            
+            if not include_inactive:
+                query = query.filter(Conversation.is_active == True)
+            
+            conversations = query.order_by(Conversation.last_activity_at.desc())\
+                                .offset(offset)\
+                                .limit(limit)\
+                                .all()
+            
+            print(f"✅ [ConversationService] ユーザー会話一覧取得完了: {len(conversations)}件")
+            return conversations
+            
+        except Exception as e:
+            print(f"❌ [ConversationService] ユーザー会話一覧取得エラー: {e}")
+            return []
+
+    @staticmethod
+    def end_conversation(
+        db: Session,
+        conversation_id: int
+    ) -> bool:
+        """会話セッション終了"""
+        try:
+            _, _, _, Conversation, _ = get_models()
+            
+            print(f"🔚 [ConversationService] 会話終了: conversation_id={conversation_id}")
+            
+            if not hasattr(db, 'query'):
+                raise Exception(f"Invalid database session type: {type(db)}")
+            
+            conversation = db.query(Conversation)\
+                           .filter(Conversation.conversation_id == conversation_id)\
+                           .first()
+            
+            if not conversation:
+                print(f"⚠️  会話が見つかりません: {conversation_id}")
+                return False
+            
+            conversation.is_active = False
+            conversation.ended_at = datetime.now()
+            conversation.updated_at = datetime.now()
+            
+            db.commit()
+            
+            print(f"✅ [ConversationService] 会話終了完了: conversation_id={conversation_id}")
+            return True
+            
+        except Exception as e:
+            print(f"❌ [ConversationService] 会話終了エラー: {e}")
+            if hasattr(db, 'rollback'):
+                db.rollback()
+            return False
+
+    @staticmethod
+    def get_conversation_context(
+        db: Session,
+        conversation_id: int,
+        context_length: int = 10
+    ) -> List[Dict[str, str]]:  # より具体的な型ヒント
+        """AI用の会話文脈取得"""
+        try:
+            messages = ConversationService.get_conversation_history(
+                db=db,
+                conversation_id=conversation_id,
+                limit=context_length
+            )
+            
+            # OpenAI Chat Completions API形式に変換
+            context = []
+            for msg in messages:
+                context.append({
+                    "role": msg.role,
+                    "content": msg.content
+                })
+            
+            print(f"🧠 [ConversationService] 文脈取得完了: {len(context)}件のメッセージ")
+            return context
+            
+        except Exception as e:
+            print(f"❌ [ConversationService] 文脈取得エラー: {e}")
             return []
