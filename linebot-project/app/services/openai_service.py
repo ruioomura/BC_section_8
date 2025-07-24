@@ -13,6 +13,10 @@ from openai import OpenAI
 from config import settings
 from prompts import SAMURAI_PROMPT
 
+# Add the new imports here
+from app.services.context_builder import get_augmented_context
+from app.services.openai_service import build_prompt
+
 logger = logging.getLogger(__name__)
 
 class OpenAIService:
@@ -123,7 +127,7 @@ class OpenAIService:
                 "status": "error",
                 "message": str(e)
             }
-          
+            
     async def get_samurai_response_with_memory(
         self,
         user_message: str,
@@ -258,6 +262,33 @@ class OpenAIService:
             "created_at": conversation.created_at.isoformat(),
             "last_message": conversation.messages[-1].content if conversation.messages else None
         }
+
+    async def get_samurai_response_with_context(
+        self,
+        user_id: str,
+        message: str,
+    ) -> str:
+        """
+        天気・検索情報（コンテキスト）を取得し、OpenAIへ送信するプロンプトを構築・応答を取得
+        """
+        try:
+            # コンテキストを取得（天気＋検索）
+            context = await get_augmented_context(user_id, message)
+
+            # プロンプトを結合
+            prompt = build_prompt(context, message)
+
+            # OpenAIへ送信して応答を取得
+            response = await self.get_samurai_response(
+                user_message=prompt,
+                user_id=user_id
+            )
+
+            return response
+
+        except Exception as e:
+            logger.error(f"Error in get_samurai_response_with_context: {e}")
+            return self._get_error_message()
         
 # シングルトンインスタンスを作成
 openai_service = OpenAIService()
