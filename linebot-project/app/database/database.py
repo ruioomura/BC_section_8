@@ -678,7 +678,7 @@ class ConversationService:
                 sequence_number=next_sequence,
                 role=role,
                 content=content,
-                metadata=json.dumps(metadata) if metadata else None,
+                message_metadata=json.dumps(metadata) if metadata else None,
                 processing_time=processing_time
             )
             
