@@ -4,15 +4,11 @@ from fastapi import FastAPI, Depends, HTTPException
 
 # CHANGED: 挿入
 from sqlalchemy.orm import Session
-# CHANGED: 挿入, REVIEW: app/api/routes.py追加して動作確認
 
 # CHANGED: 挿入
 import sys
-# CHANGED: 挿入
 import os
-
 from dotenv import load_dotenv
-
 
 # パス設定
 sys.path.append('/app')
@@ -27,8 +23,9 @@ except ImportError as e:
 
 # API関連のインポート（遅延インポート）
 api_router = None
+chat_router = None  # ← 追加！
 try:
-    from api.routes import router as api_router
+    from api.routes import router as api_router, chat_router  # ← 修正！
     print("✅ API関連のインポート成功")
 except ImportError as e:
     print(f"❌ API関連のインポートエラー: {e}")
@@ -42,7 +39,6 @@ try:
 except ImportError as e:
     print(f"❌ ルーター関連のインポートエラー: {e}")
 
-# NOTE: (るい)学習用→まとめたら削除
 # データベース初期化
 if database_manager:
     try:
@@ -58,10 +54,11 @@ app = FastAPI(
     description="侍として会話する LINE Bot",
 )
 
-# NOTE: (るい)学習用→まとめたら削除
 # ルーター追加（エラーハンドリング付き）
 if api_router:
     app.include_router(api_router, prefix="/api/v1")
+    if chat_router:
+        app.include_router(chat_router, prefix="/api/v1/chat", tags=["Chat"])
     print("✅ ルーター追加成功")
 else:
     print("⚠️ ルーター追加失敗")
@@ -78,13 +75,12 @@ if webhook:
 else:
     print("⚠️ ウェブフックルーター追加失敗")
 
-# CHANGED: 挿入（るい）
+# アプリ起動時の処理
 @app.on_event("startup")
 async def startup_event():
     """アプリ起動時に実行される処理"""
     print("🚀 Line Bot API が起動しました")
-    
-    # 開発環境でサンプルデータ投入
+
     if os.getenv("LOAD_SAMPLE_DATA", "false").lower() == "true":
         try:
             from database.sample_data import insert_sample_data
@@ -93,11 +89,9 @@ async def startup_event():
         except Exception as e:
             print(f"⚠️ サンプルデータ投入エラー: {e}")
 
-# CHANGED: def root("/")→async def root()（るい）
 # ルートエンドポイント
 @app.get("/")
 async def root():
-    """基本的なヘルスチェック"""
     return {
         "message": "LINE Bot with OpenAI Samurai is running!",
         "status": "healthy",
@@ -110,12 +104,11 @@ async def root():
         }
     }
 
+# ヘルスチェックエンドポイント
 @app.get("/health")
 async def health_check():
-    """基本的なヘルスチェック"""
     if database_manager:
         try:
-            # データベース接続テスト
             session_gen = database_manager.get_db()
             session = next(session_gen)
             session.execute("SELECT 1")
@@ -126,15 +119,15 @@ async def health_check():
     else:
         return {"status": "unhealthy", "database": "not_initialized"}
 
-# デバッグ用エンドポイント
+# デバッグ用
 @app.get("/debug")
 async def debug_info():
-    """デバッグ情報"""
     return {
         "python_path": sys.path,
         "current_dir": os.getcwd(),
         "modules_loaded": {
             "api_router": api_router is not None,
+            "chat_router": chat_router is not None,
             "database_manager": database_manager is not None,
             "health_router": health is not None,
             "webhook_router": webhook is not None
@@ -145,4 +138,3 @@ async def debug_info():
             "LOAD_SAMPLE_DATA": os.getenv("LOAD_SAMPLE_DATA")
         }
     }
-
