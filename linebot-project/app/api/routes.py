@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from database.models import get_database, User, LineLog, SearchLog
 from pydantic import BaseModel
+import json
 from typing import Optional
 import traceback
 
