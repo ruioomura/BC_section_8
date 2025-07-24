@@ -261,3 +261,16 @@ class OpenAIService:
         
 # シングルトンインスタンスを作成
 openai_service = OpenAIService()
+
+def build_prompt(context: str, message: str) -> str:
+    """
+    context（天気や検索結果など）とユーザー発言を結合し、プロンプト文字列を生成する。
+    
+    Args:
+        context: 事前知識（天気・検索など）
+        message: ユーザーからの発言
+    
+    Returns:
+        OpenAI API に渡すプロンプト
+    """
+    return f"{context}\nUser: {message}"
