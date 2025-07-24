@@ -256,7 +256,7 @@ class ConversationMessage(Base):
         import json
         
         metadata_dict = None
-        if self.metadata:
+        if self.message_metadata:
             try:
                 metadata_dict = json.loads(self.metadata)
             except json.JSONDecodeError:
