@@ -19,6 +19,20 @@ handler = WebhookHandler(settings.LINE_CHANNEL_SECRET)
 # スレッドプールエグゼキューター
 executor = ThreadPoolExecutor(max_workers=5)
 
+def is_valid_message(message: str) -> bool:
+    """メッセージの妥当性をチェック"""
+    # 空文字やNoneでないかチェック
+    if not message or len(message.strip()) == 0:
+        return False
+    
+    # NGワードチェック（必要に応じて追加）
+    # ng_words = ["NGワード1", "NGワード2"]
+    # for ng_word in ng_words:
+    #     if ng_word in message:
+    #         return False
+    
+    return True
+    
 async def get_ai_response_wrapper(user_message: str, user_id: str):
     """非同期関数のラッパー"""
     return await openai_service.get_samurai_response_with_memory(
