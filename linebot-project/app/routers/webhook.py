@@ -23,10 +23,9 @@ executor = ThreadPoolExecutor(max_workers=5)
 
 async def get_ai_response_wrapper(user_message: str, user_id: str):
     """非同期関数のラッパー"""
-    return await openai_service.get_samurai_response(
+    return await openai_service.get_samurai_response_with_memory(
         user_message=user_message,
-        user_id=user_id,
-        conversation_history=None
+        user_id=user_id
     )
 
 @router.post("/webhook")
@@ -72,19 +71,17 @@ def handle_text_message(event: MessageEvent):
         )
         return  # 処理終了
 
-    # ② OpenAI で侍の応答を生成（更新部分）
-
+    # ② OpenAI で侍の応答を生成
     try:
         # 新しいイベントループで非同期関数を実行
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         
         ai_response = loop.run_until_complete(
-            openai_service.get_samurai_response(
-                user_message=user_message,
-                user_id=user_id,
-                conversation_history=None
-            )
+          openai_service.get_samurai_response_with_memory(
+            user_message=user_message,
+            user_id=user_id
+          )
         )
         
         loop.close()
