@@ -239,7 +239,7 @@ class ConversationMessage(Base):
     sequence_number = Column(Integer, nullable=False)
     role = Column(String(20), nullable=False)
     content = Column(Text, nullable=False)
-    metadata = Column(Text)  # JSON形式
+    message_metadata = Column(Text, comment="JSON形式のメタデータ")
     processing_time = Column(Float)
     created_at = Column(DateTime, nullable=False, default=datetime.now)
 
@@ -256,7 +256,7 @@ class ConversationMessage(Base):
         import json
         
         metadata_dict = None
-        if self.metadata:
+        if self.message_metadata:
             try:
                 metadata_dict = json.loads(self.metadata)
             except json.JSONDecodeError:
