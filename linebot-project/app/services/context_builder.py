@@ -1,5 +1,5 @@
-from app.services.external_api_manager import fetch_all_info
-from app.services.response_generator import generate_response_from_results
+from services.external_api_manager import fetch_all_info
+from services.response_generator import generate_response_from_results
 
 
 def get_augmented_context(query: str, city: str = "Tokyo") -> str:

@@ -4,7 +4,7 @@ import os
 import requests
 from dotenv import load_dotenv
 
-from app.services.search_result_parser import parse_search_results
+from services.search_result_parser import parse_search_results
 
 load_dotenv()
 
