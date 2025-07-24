@@ -1,5 +1,5 @@
 from typing import Optional
-from services import conversation_manager  # 実装済なら import、未実装ならあとで作る
+#from services import conversation_manager  # TODO: 実装後に有効化
 
 def handle_command(message: str, user_id: str) -> Optional[str]:
     """
