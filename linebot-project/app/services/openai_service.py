@@ -5,6 +5,7 @@ OpenAI APIとの通信を管理するサービス
 import os
 import logging
 from typing import Optional, List, Dict
+from models.conversation import get_or_create_conversation
 import json
 from datetime import datetime
 from openai import OpenAI
@@ -119,6 +120,67 @@ class OpenAIService:
                 "status": "error",
                 "message": str(e)
             }
+    async def get_samurai_response_with_memory(
+        self,
+        user_message: str,
+        user_id: str
+    ) -> str:
+        """
+        会話履歴を自動管理する侍応答生成
+        
+        このメソッドを使うと、会話の流れを自動的に記憶します。
+        例：
+        ユーザー：「こんにちは」
+        Bot：「こんにちはでござる！」
+        ユーザー：「名前は？」
+        Bot：「拙者は侍でござる！」（前の会話を覚えている）
+        
+        Args:
+            user_message: ユーザーからのメッセージ
+            user_id: LINEユーザーID
+            
+        Returns:
+            侍風の応答
+        """
+        # 1. ユーザーの会話履歴を取得または作成
+        conversation = get_or_create_conversation(user_id)
+        
+        # 2. OpenAI API用の履歴フォーマットを取得
+        history = conversation.get_history_for_openai(limit=10)
+        
+        # 3. 履歴を含めて応答を生成（既存のメソッドを活用）
+        response = await self.get_samurai_response(
+            user_message=user_message,
+            user_id=user_id,
+            conversation_history=history
+        )
+        
+        # 4. 今回のやり取りを履歴に追加
+        conversation.add_message("user", user_message)
+        conversation.add_message("assistant", response)
+        
+        # 5. デバッグ情報をログ出力
+        logger.info(
+            f"Updated conversation for user {user_id[:10]}... "
+            f"Total messages: {len(conversation.messages)}"
+        )
+        
+        return response
 
+    def get_conversation_info(self, user_id: str) -> dict:
+        """
+        デバッグ用：ユーザーの会話情報を取得
+        
+        Returns:
+            会話の統計情報
+        """
+        conversation = get_or_create_conversation(user_id)
+        return {
+            "user_id": user_id[:10] + "...",
+            "message_count": len(conversation.messages),
+            "created_at": conversation.created_at.isoformat(),
+            "last_message": conversation.messages[-1].content if conversation.messages else None
+        }
+        
 # シングルトンインスタンスを作成
 openai_service = OpenAIService()
