@@ -156,7 +156,9 @@ async def get_database_stats(db: Session = Depends(get_database)):
             print(f"❌ 成功検索数取得エラー: {e}")
             search_success = 0
 
-            stats = {
+        # ここが修正箇所: statsの定義をすべての統計情報取得（およびエラー時のデフォルト値設定）が
+        # 完了した後に移動しました。これにより、NameErrorのリスクをなくし、可読性を向上させます。
+        stats = {
             "users": {
                 "total": user_total,
                 "active": user_active
@@ -186,3 +188,36 @@ async def get_database_stats(db: Session = Depends(get_database)):
 async def api_health_check():
     """API ヘルスチェック"""
     return {"status": "healthy", "message": "API routes are working"}
+
+
+
+### NOTE新しいチャットエンドポイントの追加
+
+# Chat機能のリクエスト用Pydanticモデル
+class ChatRequest(BaseModel):
+    user_id: str
+    message: str
+
+# チャット機能専用のAPIRouterインスタンスを作成
+# これにより、既存の 'router' の定義には手を加えずに追加できます。
+chat_router = APIRouter()
+
+@chat_router.post("/")
+async def chat_with_bot(request: ChatRequest):
+    """
+    ユーザーからのメッセージを受け取り、LINE Botとして応答を生成するAPI
+    """
+    print(f"💬 チャットリクエスト受信: user_id={request.user_id}, message='{request.message}'")
+    
+    # ここにチャット応答ロジックを実装します。
+    # 例: OpenAI API呼び出し、データベースへのログ記録など
+    
+    # これは仮の応答です。
+    response_message = f"あなたは「{request.message}」と言いましたね。これはチャット機能のテスト応答です。"
+    print(f"✅ チャット応答生成成功: '{response_message}'")
+    
+    return {"user_id": request.user_id, "response": response_message}
+
+# メインルーターにチャットルーターをインクルード
+# これにより、`/api/v1/chat` でアクセス可能になります
+router.include_router(chat_router, prefix="/chat", tags=["Chat"])
