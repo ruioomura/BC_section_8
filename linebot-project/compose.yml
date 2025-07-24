@@ -1,3 +1,4 @@
+# TODO: チームに共有後コメントアウト削除
 services:
   api:
     build: .
@@ -5,8 +6,42 @@ services:
       - "8000:8000"
     volumes:
       - ./app:/app
+      # データベースファイル用の永続化ボリューム追加
+      - db_data:/app/data
     environment:
       - PYTHONUNBUFFERED=1
+      # データベース関連の環境変数追加
+      - DATABASE_URL=sqlite:///data/linebot.db
+      - PYTHONPATH=/app
     env_file:
       - .env
-    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    # データベース初期化を含むコマンドに変更
+    command: sh -c "python database/models.py && uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
+    networks:
+      - linebot_network
+
+  # SQLite Web管理ツール（開発用）
+  sqlite-web:
+    image: coleifer/sqlite-web
+    container_name:  linebot_sqlite_web
+    ports:
+      - "8080:8080"
+    volumes:
+      - db_data:/data
+    command: sqlite_web -H 0.0.0.0 -x /data/linebot.db
+    networks:
+      - linebot_network
+    depends_on:
+      - api
+    profiles:
+      - dev # 開発時のみ起動（オプション）
+
+# 名前付きボリューム（データベースファイル永続化）
+volumes:
+  db_data:
+    driver: local
+
+# ネットワーク設定
+networks:
+   linebot_network:
+    driver: bridge

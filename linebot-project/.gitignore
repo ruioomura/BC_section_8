@@ -36,12 +36,11 @@ htmlcov/
 .dmypy.json
 dmypy.json
 
-# データベース
+# CHANGED: 改編
+# データベースファイル
 *.db
 *.sqlite
 *.sqlite3
-data/*.db
-data/*.sqlite
 
 # ログファイル
 *.log
@@ -49,6 +48,9 @@ logs/
 
 # Docker
 docker-compose.override.yml
+
+# CHANGED: 改編
+.docker/
 
 # 一時ファイル
 *.tmp
