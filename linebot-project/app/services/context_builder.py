@@ -1,20 +1,30 @@
-from services.external_api_manager import fetch_all_info
-from services.response_generator import generate_response_from_results
+# app/services/context_builder.py
+
+from services.weather_service import fetch_weather
+from services.search_service import fetch_search_results
 
 
-def get_augmented_context(query: str, city: str = "Tokyo") -> str:
+def get_augmented_context(location: str, query: str) -> str:
     """
-    外部情報（検索＋天気）を取得し、ChatGPT用のプロンプト文に整形する
+    天気と検索結果を組み合わせて、Chat用の文脈を生成する。
+
+    Args:
+        location (str): ユーザーの位置情報
+        query (str): ユーザーの質問・発言
+
+    Returns:
+        str: ChatGPTに渡すための拡張文脈
     """
-    # 外部APIから統合情報を取得
-    data = fetch_all_info(query, city)
+    weather_info = fetch_weather(location)
+    search_results = fetch_search_results(query)
 
-    # 個別の情報に分解
-    weather = data["weather"]
-    results = data["search_results"]
+    context_parts = []
 
-    # 検索結果を整形（番号付きリスト形式）
-    result_text = generate_response_from_results(results)
+    if weather_info:
+        context_parts.append(f"現在の天気情報: {weather_info}")
+    if search_results:
+        context_parts.append("🔎 検索結果:")
+        for i, result in enumerate(search_results, start=1):
+            context_parts.append(f"{i}. {result['title']}\n{result['link']}")
 
-    # 最終プロンプト文を構築して返す
-    return f"{result_text}\n🌤 天気情報:\n{weather}"
+    return "\n\n".join(context_parts)
