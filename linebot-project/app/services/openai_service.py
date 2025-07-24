@@ -64,9 +64,10 @@ class OpenAIService:
             # 現在のメッセージを追加
             messages.append({"role": "user", "content": user_message})
             
+            # REVIEW: モデルを環境変数で定義
             # OpenAI APIを呼び出し - モデルを変更
             response = self.client.chat.completions.create(
-                model="gpt-4o-mini",  # gpt-3.5-turboから変更
+                model="OPENAI_MODEL",  # gpt-3.5-turboから変更
                 messages=messages,
                 temperature=0.8,
                 max_tokens=500,
@@ -99,20 +100,21 @@ class OpenAIService:
             }
             
         try:
+            # REVIEW: モデルを環境変数で定義
             # シンプルなテストリクエスト - モデルを変更
             response = self.client.chat.completions.create(
-                model="gpt-4o-mini",  # gpt-3.5-turboから変更
+                model="OPENAI_MODEL",  # gpt-3.5-turboから変更
                 messages=[
                     {"role": "system", "content": "You are a test bot."},
                     {"role": "user", "content": "Hello"}
                 ],
                 max_tokens=10
             )
-            
+            # REVIEW: モデルを環境変数で定義
             return {
                 "status": "ok",
                 "message": "OpenAI API is working correctly",
-                "model": "gpt-4o-mini"
+                "model": "OPENAI_MODEL"
             }
             
         except Exception as e:
