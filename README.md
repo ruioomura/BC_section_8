@@ -1,25 +1,54 @@
 ## 1. 概要
 
-このアプリは、LINE Bot を通じてユーザーに天気情報を伝えるアプリです。
+このアプリは、LINE 上で動作する「サムライ風チャットボット」です。  
+ユーザーが送信したメッセージに対して、サムライの口調で親しみやすく返答します。
 
-外部 API（OpenWeatherMap）から取得した天気情報を、日本語で親しみやすく返信します。
+天気に関する質問には、外部 API（OpenWeatherMap）から取得した情報をもとに、  
+現在の気温・天候・湿度などをわかりやすく伝えます。
+
+また、OpenAI API を活用することで、自然な対話や案内、サポートも可能です。
+
+---
+
+## キャラクター紹介（サムライ）
+
+この Bot では、ユーザーとの会話に「サムライ」が登場します。
+
+<img src="app/さむらいいらすと.png" alt="サムライ" width="200" />
+
+拙者、LINE でも Chat でも返答いたす！
+
+### らんまる — 知の道を極める小さな侍
+
+- **名前**：らんまる
+- **年齢**：10 歳
+- **好きなもの**：📜 和歌、📚 歴史書、☕ 温かいお茶
+- **特徴**：
+  - 剣の稽古よりも本棚が大好き！
+  - 豆知識を披露して、みんなをワクワクさせるのが生きがい
+  - 「武士道とは、知の道なり」と信じている
+- **口ぐせ**：「それはですね、平安時代に遡ると…」
 
 ---
 
 ## 2. 機能
 
-- 天気は OpenWeatherMap API を使用して取得
-- 回答文は日本語でカジュアルな口調
-- 気温、天候、湿度などの情報を含む
+- LINE Bot（サムライ）として、ユーザーからのメッセージに応答
+- 天気情報をサムライ口調で提供（例：「本日の空模様、晴れでござる！」）
+- 以下の情報を提供：
+  - 現在の天気（晴れ・曇り・雨など）
+  - 気温・湿度
+  - 地域に応じた天気
+- OpenAI API により、自然な会話やヘルプメッセージにも対応
 
 ---
 
 ## 3. 技術スタック
 
-- クライアント: LINE Messaging API（Bot） - LINE 上で動くチャットボット
-- バックエンド: FastAPI（Python） - 高速で開発しやすい Web フレームワーク
-- AI: OpenAI API（gpt-3.5-turbo） - 会話や文章生成が得意な AI サービス
-- 外部 API: OpenWeatherMap（天気情報） - 天気データを取得
+- クライアント: LINE Messaging API（Bot）　　- LINE 上で動くチャットボット
+- バックエンド: FastAPI（Python）　　　　　　- 高速で開発しやすい Web フレームワーク
+- AI: OpenAI API 　　　　　　　　　　　　　 　- 会話や文章生成が得意な AI サービス
+- 外部 API: OpenWeatherMap（天気情報）　　　- 天気データを取得
 - その他ツール:
   - Docker - 開発環境や DB をコンテナで管理
   - ngrok - ローカルサーバーを外部に公開
@@ -33,33 +62,34 @@
 
 linebot-project/
 ├── app/
-│   ├── main.py              # FastAPIメインアプリケーション
-│   ├── models/              # データベースモデル
-│   │   ├── __init__.py
-│   │   ├── database.py      # DB接続設定
-│   │   └── user.py          # ユーザーモデル
-│   ├── routers/             # APIルーター
-│   │   ├── __init__.py
-│   │   ├── webhook.py       # LINE Webhook
-│   │   └── health.py        # ヘルスチェック
-│   ├── services/            # ビジネスロジック
-│   │   ├── __init__.py
-│   │   ├── line_service.py  # LINE API処理
-│   │   └── openai_service.py # OpenAI API処理
-│   ├── utils/               # ユーティリティ関数
-│   │   ├── __init__.py
-│   │   └── logger.py        # ログ設定
-│   └── config.py            # 設定ファイル
-├── compose.yml              # Docker Compose V2形式
-├── Dockerfile               # Dockerイメージ定義
-├── requirements.txt         # Python依存関係
-├── .env.example             # 環境変数テンプレート
-├── .gitignore               # Git無視ファイル
-├── README.md                # プロジェクト説明書
-└── docs/                    # チーム開発用ドキュメント
-    ├── setup-guide.md       # セットアップガイド
-    ├── team-rules.md        # チーム開発ルール
-    └── troubleshooting.md   # トラブルシューティング
+│   ├── main.py                 # FastAPIメインアプリケーション
+│   ├── models/                 # データベースモデル
+│   │   ├── conversation.py     # 会話履歴を管理するモデル（仮）
+│   ├── routers/
+│   │   ├── webhook.py          # LINE Webhook(FastAPI のルーター)
+│   │   └── health.py           # ヘルスチェック
+│   ├── services/               # ビジネスロジック
+│   │   ├── command_handler.py  # コマンド処理モジュール
+│   │   ├── context_builder.py  # 検索と天気を繋ぐ
+│   │   ├── external_api_manager.py # 外部API連携モジュール
+│   │   ├── google_search_service.py # Google検索APIを使って検索結果を取得・整形する
+│   │   ├── openai_service.py   # OpenAI API処理
+│   │   ├── rate_limiter.py.    # 連続リクエストを一定時間制限する
+│   │   ├── response_formatter.py #	検索結果からタイトルとリンクのみを抽出・整形する整形用
+│   │   ├── response_generator.py #検索結果からユーザー向けの応答メッセージを生成
+│   │   ├── search_filter.py.   #	検索結果から不要なデータを除外する
+│   │   ├── search_result_parser.py #Google 検索APIの結果からタイトル・リンクなどを抽出
+│   │   └── weather_service.py. # OpenWeatherMap API を使って天気情報を取得するサービス層
+│   ├── utils/                  # ユーティリティ関数
+│   │   └── logger.py           # ログ設定
+│   └── config.py               # 設定ファイル
+├── compose.yml                 # Docker Compose V2形式
+├── Dockerfile                  # Dockerイメージ定義
+├── requirements.txt            # Python依存関係
+├── .env.example                # 環境変数テンプレート
+├── .gitignore
+└── docs/
+    ├── DB-design.md       # データベース設計書
 ```
 
 ---
@@ -69,7 +99,7 @@ linebot-project/
 - Git
 - Docker Desktop
 - ngrok アカウント（無料）
-- Python 3.11.4
+- Python
 - VSCode などのエディタ
 
 ---
@@ -104,8 +134,6 @@ ngrok http 8000
 | POST     | /webhook       | LINE からの Webhook 受信       |
 | GET      | /health        | サーバー稼働確認               |
 | POST     | /chat          | ユーザーメッセージを AI に送信 |
-
-詳しくは API 仕様書を参照。※簡易表形式（別途 swagger, Redoc 参照が多い）
 
 ---
 
