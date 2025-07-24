@@ -59,7 +59,7 @@ def create_conversation_tables():
                     sequence_number INTEGER NOT NULL,
                     role TEXT NOT NULL CHECK(role IN ('user', 'assistant', 'system')),
                     content TEXT NOT NULL,
-                    metadata TEXT,  -- JSON形式でメタデータ保存
+                    message_metadata TEXT,
                     processing_time FLOAT,
                     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     FOREIGN KEY (conversation_id) REFERENCES conversations(conversation_id) ON DELETE CASCADE
