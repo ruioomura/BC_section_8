@@ -3,6 +3,7 @@
 OpenAI APIとの通信を管理するサービス
 """
 import os
+import asyncio
 import logging
 from typing import Optional, List, Dict
 from models.conversation import get_or_create_conversation
@@ -120,6 +121,7 @@ class OpenAIService:
                 "status": "error",
                 "message": str(e)
             }
+          
     async def get_samurai_response_with_memory(
         self,
         user_message: str,
@@ -166,6 +168,79 @@ class OpenAIService:
         )
         
         return response
+
+    async def get_samurai_response_safe(
+        self,
+        message: str,
+        user_id: str,
+        retries: int = 3
+    ) -> str:
+        """
+        エラーハンドリング付きの安全な応答生成
+        
+        このメソッドは以下のエラーに対処します：
+        1. タイムアウト（10秒以上応答がない場合）
+        2. レート制限（API呼び出し回数の上限）
+        3. その他の予期しないエラー
+        
+        Args:
+            message: ユーザーメッセージ
+            user_id: ユーザーID
+            retries: リトライ回数（デフォルト3回）
+            
+        Returns:
+            侍風の応答またはエラーメッセージ
+        """
+        for attempt in range(retries):
+            try:
+                # タイムアウト設定（10秒）
+                response = await asyncio.wait_for(
+                    self.get_samurai_response_with_memory(
+                        user_message=message,
+                        user_id=user_id
+                    ),
+                    timeout=10.0
+                )
+                
+                # 成功したらすぐに返す
+                return response
+
+            except asyncio.TimeoutError:
+                # タイムアウトエラーの処理
+                logger.warning(f"Timeout on attempt {attempt + 1} for user {user_id[:10]}...")
+                
+                if attempt == retries - 1:  # 最後の試行の場合
+                    return "申し訳ござらぬ。返答に時間がかかりすぎたでござる。しばし待たれよ。"
+                
+                # リトライする場合は少し待つ
+                await asyncio.sleep(1)
+
+            except Exception as e:
+                # その他のエラー処理
+                error_message = str(e)
+                
+                # レート制限エラーの判定（エラーメッセージで判断）
+                if "rate_limit" in error_message.lower() or "rate limit" in error_message.lower():
+                    wait_time = (attempt + 1) * 2
+                    logger.warning(f"Rate limit hit. Waiting {wait_time}s...")
+                    
+                    if attempt < retries - 1:  # まだリトライ可能
+                        await asyncio.sleep(wait_time)
+                        continue
+                    else:  # 最後の試行
+                        return "申し訳ござらぬ。ただいま大変混雑しているでござる。少々お待ちくだされ。"
+                
+                # その他のエラー
+                logger.error(f"Unexpected error on attempt {attempt + 1}: {error_message}")
+                
+                if attempt == retries - 1:  # 最後の試行
+                    return self._get_error_message()
+                
+                # リトライする場合は少し待つ
+                await asyncio.sleep(0.5)
+
+        # すべてのリトライが失敗した場合
+        return self._get_error_message()
 
     def get_conversation_info(self, user_id: str) -> dict:
         """

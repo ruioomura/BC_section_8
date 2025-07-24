@@ -1,4 +1,5 @@
 # TODO: チームに共有後コメントアウト削除
+from email import message
 from sqlalchemy.orm import Session
 from typing import Optional, List, TYPE_CHECKING
 import json
@@ -407,3 +408,175 @@ class LineBotService:
                 "error": str(e),
                 "session_type": str(type(db))
             }
+    
+    @staticmethod
+    def get_chat_history_by_user_id(
+        db: Session,
+        user_id: int,
+        limit: int = 50,
+        offset: int = 0,
+        message_type_filter:Optional[str] = None,
+    ) -> List['LineLog']:
+        """ユーザーのチャット履歴取得"""
+        try:
+            _, LineLog, _ = get_models()
+
+            print(f"🔍 [LineBotService] チャット履歴取得開始: user_id={user_id}")
+
+            if not hasattr(db, 'query'):
+                print(f"❌ [LineBotService] クエリ実行不可能: {type(db)}")
+                return []
+
+            # NOTE: 基本query
+            query = db.query(LineLog).filter(LineLog.user_id == user_id)
+
+            # NOTE* メッセージタイプでのフィルター
+            if message_type_filter:
+                query = query.filter(LineLog.message_type == message_type_filter)
+
+            # NOTE: 時系列順に取得（新しい順）
+            result = query.order_by(LineLog.created_at.desc())\
+                .offset(offset)\
+                .limit(limit)\
+                .all()
+            
+            print(f"✅ [LineBotService] チャット履歴取得成功: {len(result)}件")
+            return result
+
+        except Exception as e:
+            print(f"❌ [LineBotService] チャット履歴取得エラー: {e}")
+            return []
+
+    @staticmethod
+    def get_chat_history_by_line_id(
+        db: Session,
+        line_user_id: str,
+        limit: int = 50,
+        offset: int = 0,
+        message_type_filter: Optional[str] = None,
+    ) -> List['LineLog']:
+        """LINE User IDでのチャット履歴取得"""
+        try:
+            User,LineLog, _ = get_models()
+
+            print(f"🔍 [LineBotService] チャット履歴取得開始: {line_user_id}")
+
+            if not hasattr(db, 'query'):
+                print(f"❌ [LineBotService] クエリ実行不可能: {type(db)}")
+                return []
+            
+            # NOTE: ユーザー取得
+            user = db.query(User).filter(User.line_user_id == line_user_id).first()
+            if not user:
+                print(f"📭 [LineBotService] ユーザーが見つかりません: {line_user_id}")
+                return []
+
+            # NOTE: チャット履歴取得
+            return LineBotService.get_chat_history_by_user_id(
+                db=db,
+                user_id=user.id,
+                limit=limit,
+                offset=offset,
+                message_type_filter=message_type_filter
+            )
+
+        except Exception as e:
+            print(f"❌ [LineBotService] チャット履歴取得エラー: {e}")
+            return []
+
+    @staticmethod
+    def get_conversation_summary(
+        db:Session,
+        line_user_id: str,
+        days: int = 7,
+    ) -> dict:
+        """会話統計情報を取得"""
+        try:
+            from datetime import datetime, timedelta
+            User,LineLog, _ = get_models()
+
+            if not hasattr(db, 'query'):
+                return {"error": "Invalid database session"}
+
+            user = db.query(User).filter(User.line_user_id == line_user_id).first()
+            if not user:
+                return{"error":"User not found"}
+
+            # NOTE: 期間設定
+            start_date = datetime.now() - timedelta(days=days)
+
+            # NOTE: 統計取得
+            total_messages = db.query(LineLog)\
+                .filter(LineLog.user_id == user.id)\
+                .filter(LineLog.created_at >= start_date)\
+                .count()
+
+            success_messages = db.query(LineLog)\
+                .filter(LineLog.user_id == user.id)\
+                .filter(LineLog.created_at >= start_date)\
+                .filter(LineLog.response_status == "success")\
+                .count()
+            
+            # NOTE: メッセージタイプ別統計
+            from sqlalchemy import func
+            message_types = db.query(LineLog.message_type, func.count(LineLog.log_id))\
+                .filter(LineLog.user_id == user.id)\
+                .filter(LineLog.created_at >= start_date)\
+                .group_by(LineLog.message_type)\
+                .all()
+
+            return {
+                "user_id": user.id,
+                "user_name": user.display_name,
+                "period_days": days,
+                "total_messates": total_messages,
+                "success_messages": success_messages,
+                "success_rate": round((success_messages / total_messages) * 100, 2) if total_messages > 0 else 0,
+                "message_types": {msg_type:count for msg_type, count in message_types}
+            }
+
+        except Exception as e:
+                print(f"❌ [LineBotService] 会話統計情報取得エラー: {e}")
+                return {"error": str(e)}
+
+    @staticmethod
+    def search_chat_messages(
+        db:Session,
+        line_user_id: str,
+        keyword: str,
+        limit: int = 20,
+    ) ->List['LineLog']:
+        """キーワードでチャット履歴を検索"""
+
+        try:
+            from sqlalchemy import or_
+            User,LineLog, _ = get_models()
+        
+            if not hasattr(db, 'query'):
+                print(f"❌ [LineBotService] クエリ実行不可能: {type(db)}")
+                return []
+
+            user = db.query(User).filter(User.line_user_id == line_user_id).first()
+            if not user:
+                print(f"📭 [LineBotService] ユーザーが見つかりません: {line_user_id}")
+                return []
+
+            # NOTE: キーワード検索（送信・受信メッセージの両方を対象）
+            result = db.query(LineLog)\
+                  .filter(LineLog.user_id == user.id)\
+                  .filter(
+                      or_(
+                          LineLog.send_message.contains(keyword),
+                          LineLog.receive_message.contains(keyword)
+                      )
+                  )\
+                  .order_by(LineLog.created_at.desc())\
+                  .limit(limit)\
+                  .all()
+        
+            print(f"🔍 [Service] キーワード検索完了: '{keyword}' -> {len(result)}件")
+            return result
+        
+        except Exception as e:
+            print(f"❌ [Service] チャット履歴検索エラー: {e}")
+            return []
