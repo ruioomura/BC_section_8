@@ -18,7 +18,51 @@
 
 ## ER図
 
-![ER図](linebot-project.png)
+```Mermaid
+erDiagram
+    users {
+        INTEGER user_id PK "ユーザーID"
+        TEXT line_user_id UK "LINE UserID"
+        TEXT display_name "表示名"
+        TEXT prefecture "都道府県"
+        TEXT city "市区町村"
+        BOOLEAN is_active "アクティブ状態"
+        DATETIME created_at "作成日時"
+        DATETIME updated_at "更新日時"
+        DATETIME last_accessed_at "最終アクセス日時"
+    }
+    
+    line_logs {
+        INTEGER log_id PK "ログID"
+        INTEGER user_id FK "ユーザーID"
+        TEXT message_type "メッセージタイプ"
+        TEXT send_message "送信メッセージ"
+        TEXT receive_message "受信メッセージ"
+        TEXT weather_data "天気データ"
+        TEXT response_status "応答ステータス"
+        TEXT error_message "エラーメッセージ"
+        REAL processing_time "処理時間"
+        DATETIME created_at "作成日時"
+    }
+    
+    search_logs {
+        INTEGER search_id PK "検索ID"
+        INTEGER user_id FK "ユーザーID"
+        TEXT api_name "API名"
+        TEXT search_query "検索クエリ"
+        TEXT prefecture "都道府県"
+        TEXT city "市区町村"
+        TEXT api_response "APIレスポンス"
+        INTEGER response_code "HTTPレスポンスコード"
+        REAL response_time "レスポンス時間"
+        BOOLEAN is_success "成功フラグ"
+        TEXT error_details "エラー詳細"
+        DATETIME created_at "作成日時"
+    }
+    
+    users ||--o{ line_logs : "1対多(CASCADE)"
+    users ||--o{ search_logs : "1対多(SET NULL)"
+```
 
 ---
 
@@ -369,6 +413,7 @@ class DatabaseTestCase(unittest.TestCase):
 | --- | --- | --- |
 | 2025/07/23 | 初版作成 | るい |
 | 2025/07/23 | 改編 | るい |
+| 2025/07/24 | 改編 | るい |
 
 ---
 
