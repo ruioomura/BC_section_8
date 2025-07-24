@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from app.config import settings
 from app.services.openai_service import openai_service  # 追加
 from app.services.command_handler import handle_command
-
+from utils.message_validator import is_valid_message 
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -60,16 +60,23 @@ def handle_text_message(event: MessageEvent):
 
     logger.info(f"Received message from {user_id}: {user_message}")
 
+    #NGワードチェック
+    if not is_valid_message(user_message):
+        logger.warning(f"Invalid message from {user_id}: {user_message}")
+        line_bot_api.reply_message(
+            event.reply_token,
+            TextSendMessage(text="むむっ、その言葉は通じぬ。")
+        )
+        return
 
     # ① コマンド処理
     command_response = handle_command(user_message, user_id)
-
     if command_response:
-        # コマンドに該当 → 返信
+    # コマンドに該当 → 返信
         line_bot_api.reply_message(
             event.reply_token,
-            TextSendMessage(text=command_response)
-        )
+            TextSendMessage(text=command_response) 
+    )
         return  # 処理終了
 
     # ② OpenAI で侍の応答を生成（更新部分）
