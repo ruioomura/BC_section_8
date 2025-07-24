@@ -14,7 +14,7 @@
 
 この Bot では、ユーザーとの会話に「サムライ」が登場します。
 
-<img src="app/さむらいいらすと.png" alt="サムライ" width="200" />
+![サムライイラスト](linebot-project/app/さむらいいらすと.png)
 
 拙者、LINE でも Chat でも返答いたす！
 
