@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Request, HTTPException
+from fastapi.responses import JSONResponse
 from linebot import LineBotApi, WebhookHandler
 from linebot.exceptions import InvalidSignatureError
 from linebot.models import MessageEvent, TextMessage, TextSendMessage
@@ -9,6 +10,8 @@ from concurrent.futures import ThreadPoolExecutor
 from config import settings
 from services.openai_service import openai_service
 from services.command_handler import handle_command
+from services.rate_limiter import check_rate_limit
+from utils.message_validator import is_valid_message
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -18,20 +21,6 @@ handler = WebhookHandler(settings.LINE_CHANNEL_SECRET)
 
 # スレッドプールエグゼキューター
 executor = ThreadPoolExecutor(max_workers=5)
-
-def is_valid_message(message: str) -> bool:
-    """メッセージの妥当性をチェック"""
-    # 空文字やNoneでないかチェック
-    if not message or len(message.strip()) == 0:
-        return False
-    
-    # NGワードチェック（必要に応じて追加）
-    # ng_words = ["NGワード1", "NGワード2"]
-    # for ng_word in ng_words:
-    #     if ng_word in message:
-    #         return False
-    
-    return True
     
 async def get_ai_response_wrapper(user_message: str, user_id: str):
     """非同期関数のラッパー"""
@@ -47,6 +36,11 @@ async def webhook(request: Request):
     signature = request.headers.get("X-Line-Signature", "")
 
     try:
+        # レートリミットチェック
+        user_ip = request.client.host
+        if not check_rate_limit(user_ip):
+            return JSONResponse(status_code=429, content={"message": "少々休憩してくだされ…"})
+
         # イベントループを取得
         loop = asyncio.get_event_loop()
         
