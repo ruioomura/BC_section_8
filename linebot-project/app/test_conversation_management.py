@@ -64,7 +64,7 @@ def test_conversation_management():
             conversation_id=conversation.conversation_id,
             role="assistant", 
             content="こんにちは！今日は晴れで気温は25度です。",
-            metadata={"ai_model": "gpt-3.5-turbo", "tokens_used": 45},
+            metadata={"ai_model": "gpt-4o-mini", "tokens_used": 45},
             processing_time=1.2
         )
         print(f"✅ アシスタントメッセージ追加: message_id={assistant_message.message_id}")

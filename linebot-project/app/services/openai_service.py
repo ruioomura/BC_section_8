@@ -15,7 +15,6 @@ from prompts import SAMURAI_PROMPT
 
 # Add the new imports here
 from services.context_builder import get_augmented_context
-from services.openai_service import build_prompt
 
 logger = logging.getLogger(__name__)
 
@@ -71,7 +70,7 @@ class OpenAIService:
             # REVIEW: モデルを環境変数で定義
             # OpenAI APIを呼び出し - モデルを変更
             response = self.client.chat.completions.create(
-                model="OPENAI_MODEL",  # gpt-3.5-turboから変更
+                model=settings.OPENAI_MODEL,  # gpt-4o-miniから変更
                 messages=messages,
                 temperature=0.8,
                 max_tokens=500,
@@ -107,7 +106,7 @@ class OpenAIService:
             # REVIEW: モデルを環境変数で定義
             # シンプルなテストリクエスト - モデルを変更
             response = self.client.chat.completions.create(
-                model="OPENAI_MODEL",  # gpt-3.5-turboから変更
+                model=settings.OPENAI_MODEL,  # gpt-4o-miniから変更
                 messages=[
                     {"role": "system", "content": "You are a test bot."},
                     {"role": "user", "content": "Hello"}
@@ -118,7 +117,7 @@ class OpenAIService:
             return {
                 "status": "ok",
                 "message": "OpenAI API is working correctly",
-                "model": "OPENAI_MODEL"
+                "model": settings.OPENAI_MODEL
             }
             
         except Exception as e:

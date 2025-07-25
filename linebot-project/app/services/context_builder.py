@@ -1,7 +1,7 @@
 # app/services/context_builder.py
 
 from services.weather_service import get_weather_info
-from services.search_service import fetch_search_results
+from services.google_search_service import search_google
 
 
 def get_augmented_context(location: str, query: str) -> str:
@@ -16,7 +16,7 @@ def get_augmented_context(location: str, query: str) -> str:
         str: ChatGPTに渡すための拡張文脈
     """
     weather_info = get_weather_info(location)
-    search_results = fetch_search_results(query)
+    search_results = search_google(query)
 
     context_parts = []
 
