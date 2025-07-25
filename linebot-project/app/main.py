@@ -12,6 +12,7 @@ from dotenv import load_dotenv
 
 # パス設定
 sys.path.append('/app')
+sys.path.append('/app/app') 
 
 # データベース関連のインポート
 try:
