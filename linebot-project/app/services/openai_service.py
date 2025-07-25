@@ -14,8 +14,8 @@ from config import settings
 from prompts import SAMURAI_PROMPT
 
 # Add the new imports here
-from app.services.context_builder import get_augmented_context
-from app.services.openai_service import build_prompt
+from services.context_builder import get_augmented_context
+from services.openai_service import build_prompt
 
 logger = logging.getLogger(__name__)
 
